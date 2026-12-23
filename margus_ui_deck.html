@@ -1004,7 +1004,7 @@ function connect() {
     var m = parse(e.data); if (!m) return;
     switch (m.type) {
       case 'state': if (typeof m.state === 'string') setState(m.state); break;
-      case 'ui_mode': if (m.mode === 'mini' && !document.body.classList.contains('mini')) toggleMini(); else if (m.mode === 'full' && document.body.classList.contains('mini')) toggleMini(); break;
+      case 'ui_mode': if (m.mode === 'mini' && !document.body.classList.contains('mini')) toggleMini(); else if (m.mode === 'full') { if (document.body.classList.contains('mini')) toggleMini(); else { try { if (api()) api().full(); } catch (e) {} } } break;   // 2026-12-23: 'full' hamesha window poori karke saamne laye
       case 'level': if (typeof m.value === 'number') { var v = Math.max(0, Math.min(1, m.value)); if (face) face.setLevel(v); if (state === 'speaking') eqSet(v); } break;
       case 'say': if (typeof m.text === 'string') bubble('ai', m.text); break;
       case 'talk': talkUpd(m); break;
