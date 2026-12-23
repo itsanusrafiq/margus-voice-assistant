@@ -82,3 +82,7 @@ Put your own private knowledge in `personal/` (ignored by git), using the same l
 ## Third-party software
 
 Margus uses open-source software. See [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).
+
+## License
+
+Margus is free to download and use. The source code is shared so you can see how it works, but it may not be copied, changed and redistributed, or sold, without permission. All rights reserved.
