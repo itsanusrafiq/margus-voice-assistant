@@ -1,0 +1,15 @@
+{
+  "_note": "MARGUS APP PLAYBOOKS (2026-12-01). send_to_app inhi se window/message box/bhejne ka tareeqa leta hai. Naye apps ka tareeqa Margus khud seekh kar shared\\app-playbooks-learned.json me rakhta hai.",
+  "claude code": {"aliases": ["claude", "claude code", "claude app"], "open": "claude", "window": ["claude"],
+                  "input": ["prompt", "reply to claude", "message claude"], "send": "enter"},
+  "antigravity": {"aliases": ["antigravity", "anti gravity", "gemini hydrogen"], "open": "antigravity", "window": ["antigravity"],
+                  "input": ["message input", "ask anything"], "send": "button:send message"},
+  "chatgpt": {"aliases": ["chatgpt", "chat gpt", "gpt"], "open": "chatgpt", "window": ["chatgpt"],
+              "input": ["do anything", "ask anything", "message chatgpt"], "send": "button:send"},
+  "copilot": {"aliases": ["copilot", "microsoft copilot"], "open": "copilot", "window": ["copilot"],
+              "input": ["message copilot", "ask me anything", "message"], "send": "enter"},
+  "muse": {"aliases": ["muse", "meta ai", "meta"], "url": "https://www.meta.ai", "window": ["meta ai", "muse"],
+           "input": ["ask meta ai", "ask anything", "message"], "send": "enter"},
+  "gemini": {"aliases": ["gemini"], "url": "https://gemini.google.com/app", "window": ["gemini"],
+             "input": ["enter a prompt", "ask gemini", "prompt"], "send": "enter"}
+}

@@ -1,0 +1,95 @@
+# Margus ka Windows installer banata hai.
+# - main par har push: smoke test -> PyInstaller -> Inno Setup -> "windows-latest" release (MargusSetup.exe).
+# - doosri branches: sirf artifact (release nahi badalta).
+# build-prod-run.ps1 khud zaati files (keys, contacts, .db) dhoondta hai; mile to build ruk jaata hai.
+name: Windows installer
+
+on:
+  push:
+    branches: ["**"]
+    paths-ignore: ["**.md"]
+  workflow_dispatch:
+
+concurrency:
+  group: windows-installer-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: write
+
+jobs:
+  windows:
+    runs-on: windows-2025
+    timeout-minutes: 60
+    env:
+      PYTHONIOENCODING: utf-8
+      MARGUS_PY: python
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+          cache: pip
+      - name: Install dependencies
+        run: |
+          python -m pip install --upgrade pip
+          python -m pip install -r requirements.txt pyinstaller
+      - name: Build app (smoke test + PyInstaller)
+        shell: pwsh
+        run: |
+          ./build-prod-run.ps1 -Src "$env:GITHUB_WORKSPACE"
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          if (-not (Test-Path "$env:GITHUB_WORKSPACE/softbuild/public/Margus/Margus.exe")) { Write-Error "Margus.exe nahi bana"; exit 1 }
+      - name: Show PyInstaller log
+        if: failure()
+        shell: pwsh
+        run: if (Test-Path "$env:GITHUB_WORKSPACE/softbuild/build.log") { Get-Content "$env:GITHUB_WORKSPACE/softbuild/build.log" -Tail 120 }
+      - name: Install Inno Setup
+        shell: pwsh
+        run: |
+          $iscc = "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe"
+          if (-not (Test-Path $iscc)) { choco install innosetup -y --no-progress }
+          if (-not (Test-Path $iscc)) { Write-Error "ISCC nahi mila"; exit 1 }
+          "ISCC=$iscc" >> $env:GITHUB_ENV
+      - name: Build installer
+        shell: pwsh
+        run: |
+          $app = (Select-String -Path margus_onboard.py -Pattern '^VERSION = "([^"]+)"').Matches[0].Groups[1].Value
+          $ver = "$app.${{ github.run_number }}"
+          & $env:ISCC "/DSrcRoot=$env:GITHUB_WORKSPACE" "/DAppVer=$ver" margus-pkg.iss
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          New-Item -ItemType Directory -Force dist-installer | Out-Null
+          Copy-Item softbuild/installer/MargusSetup.exe dist-installer/
+          $sha = (Get-FileHash dist-installer/MargusSetup.exe -Algorithm SHA256).Hash.ToLower()
+          Set-Content dist-installer/MargusSetup.exe.sha256 $sha -NoNewline
+          "VER=$ver" >> $env:GITHUB_ENV
+          "SHA=$sha" >> $env:GITHUB_ENV
+      - name: Fresh install test (clean Windows)
+        shell: pwsh
+        run: |
+          Start-Process -FilePath dist-installer/MargusSetup.exe -ArgumentList '/VERYSILENT','/SUPPRESSMSGBOXES','/NORESTART','/SP-' -Wait
+          python tests/fresh_install_check.py --install-dir "$env:LOCALAPPDATA\Programs\Margus"
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Margus-Windows-Installer
+          path: dist-installer/*
+          if-no-files-found: error
+      - name: Publish on the "windows-latest" release
+        if: github.ref == format('refs/heads/{0}', github.event.repository.default_branch)
+        env:
+          GH_TOKEN: ${{ github.token }}
+        shell: bash
+        run: |
+          tag="windows-latest"
+          notes="Margus ${VER} for Windows, built from ${GITHUB_REF_NAME} at ${GITHUB_SHA::7}.
+
+          Run MargusSetup.exe. It installs for your Windows user (no admin) and adds Desktop, Start Menu and startup shortcuts. Windows may show a SmartScreen warning because the installer is not code-signed: choose More info, then Run anyway.
+
+          On first run, open Settings and paste your own Gemini API key. Nothing personal ships in this build.
+
+          SHA-256: ${SHA}"
+          gh release delete "$tag" --cleanup-tag -y >/dev/null 2>&1 || true
+          gh release create "$tag" dist-installer/* --title "Margus - Voice Assistant + AI Agent ${VER}" --notes "$notes" --latest --target "$GITHUB_SHA"

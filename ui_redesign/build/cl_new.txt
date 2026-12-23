@@ -1,0 +1,6 @@
+  var CL = [
+    { key: 'tools', name: 'Abilities', desc: 'Things Margus can do on this laptop by himself.', count: n.tools != null ? String(Math.max(0, n.tools - (n.tool_names || []).filter(function (x) { return /muse/i.test(x); }).length)) : '', color: '#7DD3FC', nodes: (n.tool_names || []).filter(function (x) { return !/muse/i.test(x); }).map(function (x) { return x.replace(/_/g, ' '); }) },
+    { key: 'skills', name: 'Skills', desc: 'Step-by-step know-how he learned for bigger jobs.', count: n.skills != null ? String(n.skills) : '', color: '#A5B4FC', nodes: (n.skill_names || []).map(function (x) { return x.replace(/[-_]/g, ' '); }) },
+    { key: 'memory', name: 'Memories', desc: 'What he remembers about you, your work and your people.', count: FACTS_N !== '--' ? String(FACTS_N) : '', color: '#FBBF24', nodes: (window.MG_FACT_KEYS || []).slice(0, 60) },
+    { key: 'chars', name: 'Characters', desc: 'The voices that talk to you.', count: '2', color: '#F9A8D4', nodes: [((window.MG_PREFS || {}).char_name || 'Anadia'), 'Margus'] }
+  ];

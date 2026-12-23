@@ -1,0 +1,46 @@
+# ---- secrets (never commit) ----
+*key*.txt
+*token*.txt
+*.dpapi
+.env
+.env.*
+*.pem
+*.pfx
+
+# ---- private user data ----
+contacts.json
+personal/
+graph.json
+notes.json
+monthly_notes.json
+margus-bug-report.md
+*.db
+*.db-*
+*.sqlite*
+shared/
+brain-data/
+webview-profile/
+margus-data-backup*/
+laptop-memory.json
+deadlines_seed.json
+assistant-map.json
+live-voice.txt
+live-lang.txt
+.claude/
+
+# ---- backups and other people's code ----
+_backups/
+_stonic_study/
+stonic-vs-margus.md
+*.bak
+*.bak*
+*.bak-*
+
+# ---- build output ----
+softbuild/
+/build/
+/dist/
+__pycache__/
+*.pyc
+node_modules/
+*.log

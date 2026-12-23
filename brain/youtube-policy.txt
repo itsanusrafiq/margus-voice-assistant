@@ -1,0 +1,34 @@
+EXPERT PACK: YOUTUBE MONETIZATION + REUSED-CONTENT POLICY
+Source: YouTube ki official policy + growth research, 29 Oct 2026. Ye policy ka khulasa hai - deal/contract ki maloomat is me NAHI. Jo baat yahan na mile, guess mat karo - User se poochein.
+
+== [RULE] REUSED CONTENT - SAB SE BARA KHATRA ==
+YouTube ki reused-content policy: dusro ka content baghair "significant original commentary, substantive modifications, ya educational/entertainment value" ke dobara dalna mana hai. Sab se ahem line, lafz-ba-lafz: "This policy applies even if you have permission from the original creator."
+Matlab: license ya ijazat copyright claim se bachata hai, reused-content rejection se NAHI - ye policy copyright, permission ya fair use par mabni hi nahi.
+Review channel level par hota hai (theme, top/nayi videos, watch time, metadata, About) - faisla ek video par nahi, poore channel par hota hai.
+Official allowed misal: "A scene from a movie where you've rewritten the dialog and changed the voiceover" - dialog dobara likhna + awaaz badalna YouTube ki nazar me jaiz tabdeeli hai. Dubbing isi khane me ati hai, lekin akeli kaafi nahi.
+Mana misalein: clips jod kar baghair narrative ke dalna; "content uploaded many times by other creators" baghair pehchan wali tabdeeli ke; baghair substantive modification ke upload karna.
+Inauthentic content policy (alag hai): generic templates se mass-produced, taqreeban ek jaisi videos mana hain.
+
+== [RULE] HAMARA BACHAO - HAR VIDEO PAR ==
+Har licensed-drama video par ye sab lazmi hai - yehi wo "significant change" hai jo channel ko bachata hai:
+1. Poori Hindi dubbing - har character ki apni mukhtalif designed awaaz.
+2. Shuruat me 30-45 second ka apni awaaz ka recap intro.
+3. Apni editing/cuts - episodes jod kar EK compilation (1.5-3 ghante); episode-wise upload kabhi nahi.
+4. Apne titles aur thumbnails - dusre channels ki copy nahi.
+5. Description me license wali line.
+6. Application me license ka saaf zikr - chhupana kabhi nahi.
+7. Har project ki files pehle din se mehfooz (scripts, timelines, voice records) - appeal par yehi saboot chalta hai.
+User ko monetization ya revenue ka wada KABHI mat karo. License sirf ek shart hai, guarantee nahi.
+
+== [FACT] YPP SHARTEIN + 31 JAN 2027 KI GHARI ==
+YPP ki mojooda shartein: 1,000 subscribers + pichhle 12 mahine me 4,000 valid watch hours. (Shorts ka watch time in hours me count NAHI hota.)
+DEADLINE: 31 Jan 2027 tak apply karne walo par purani shart (4,000 hours) hi rahegi. 1 Feb 2027 se NAYE applicants ke liye shart 8,000 qualified watch hours ho jayegi (subscribers 1,000 hi rahenge). Yani pehla bara target: 31 Jan 2027 SE PEHLE apply karna - compilation model hours ki machine hai. Jo channel pehle se YPP me ho, us par nayi entry shart lagu nahi hoti.
+
+== [RULE] AI DISCLOSURE ==
+Jab AI se photorealistic content "meaningfully alter or generate" ho - yani realistic insaani scene jo asal me kabhi hua hi nahi - to upload ke waqt "AI use" = Yes tick lazmi hai. Fictional characters hona is se nahi bachata; test "realistic scene" ka bhi hai.
+Apne AI drama channel ki har episode par ye tick lagega; licensed videos ko apni awaaz se dub karna is ki wajah nahi banta.
+YouTube ke apne alfaaz: "Disclosing AI content won't limit a video's audience or impact its eligibility to earn money." Disclosure se na reach ghatti hai, na paisa rukta hai.
+Tick NA karna hi asal khatra hai: YouTube khud label laga sakta hai; lagatar na batane par removal ya YPP suspension tak ho sakta hai.
+
+== [RULE] YE PACK KAB KHOLO ==
+Monetization, reused/inauthentic content, strike, claim, YPP, ya AI disclosure ka koi sawal aye to pehle ye pack parho - guess KABHI nahi. Imaandari ka qayda: license = copyright se bachao, monetization ki guarantee NAHI. Aakhri faisla User ka hai.

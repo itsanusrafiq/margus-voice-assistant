@@ -1,0 +1,14 @@
+# Margus ki Python dependencies (Windows, Python 3.13). GitHub Actions installer isi se banta hai.
+pywebview          # UI window (Windows par pythonnet ke zariye WebView2)
+customtkinter      # setup/aam windows
+sounddevice        # mic aur speaker
+numpy
+websockets         # Gemini Live aur UI WebSocket
+pillow
+psutil
+uiautomation       # Windows apps chalana
+comtypes
+rapidfuzz          # optional: naam milana
+pypdf              # optional: PDF padhna
+opencv-python      # optional: camera
+claude-agent-sdk   # optional: Jobs (Anthropic key ke saath)
