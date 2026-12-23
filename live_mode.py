@@ -653,14 +653,17 @@ TOOLS = [{
                         "the call type is known: if User just says "
                         "'call karo' without saying audio or video, "
                         "ASK him first 'Audio call karun ya video "
-                        "call?' and call this tool with his answer.",
+                        "call?' and call this tool with his answer. "
+                        "Set confirm=true only when the user himself asked to call "
+                        "this person (or said yes to your question) - never on your own.",
          "parameters": {"type": "OBJECT",
                         "properties": {
                             "name": {"type": "STRING",
                                      "description": "Contact name"},
                             "call_type": {"type": "STRING",
                                           "description": "audio or "
-                                                         "video"}},
+                                                         "video"},
+                            "confirm": {"type": "BOOLEAN", "description": "true only after the user asked for this call or said yes"}},
                         "required": ["name", "call_type"]}},
         {"name": "confirm_whatsapp_send",
          "description": "Send the prepared WhatsApp message. Call "

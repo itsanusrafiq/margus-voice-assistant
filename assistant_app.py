@@ -5759,6 +5759,11 @@ def _live_tool_exec_raw(name, args):
                 return (_w2_fail("Call ki qisam (audio ya video) nahi mili - "
                         "User se poochho: 'Audio call karun ya "
                         "video call?'", "not-found"))
+            # 2026-12-23 BUG (tool sweep): whatsapp_call _OWN_GATE me tha magar apni jaanch thi hi nahi -
+            # bina ijazat call lag sakti thi. Ab confirm=true (User ne khud kaha / haan kaha) lazmi.
+            if not args.get("confirm"):
+                return _w2_fail(f"Call NAHI lagi. Pehle User se poochho: '{nm} ko {'video' if kind == 'video' else 'audio'} "
+                                "call milaun?' - haan ho to confirm=true ke saath dobara.", "confirm")
             return _live_whatsapp_call(nm, kind)
         if name == "confirm_whatsapp_send":
             if not WA_PENDING:
@@ -8740,6 +8745,7 @@ def _uia_scan(limit=70):
     """HANDS 2026-12-01: saamne wali window ke kaam ke hisse (button, text
     box, link...) UI Automation se - naam + jagah. ChatGPT/Claude/Muse/
     YouTube/koi bhi app ya site (Chrome/Edge web content bhi deta hai)."""
+    _com_ready()
     import uiautomation as auto
     auto.SetGlobalSearchTimeout(2)
     hwnd = ctypes.windll.user32.GetForegroundWindow()
@@ -8867,6 +8873,7 @@ def _app_play_for(app):
 
 
 def _app_find_window(words):
+    _com_ready()
     import uiautomation as auto
     for w in auto.GetRootControl().GetChildren():
         try:
@@ -8881,6 +8888,7 @@ def _app_find_window(words):
 def _app_find_input(win, hints):
     """Message box: pehle playbook ke naam, warna sab se neeche wala bara
     likhne ka dabba (Edit/ComboBox/Document jisme ValuePattern ho)."""
+    _com_ready()
     import uiautomation as auto
     best, best_score = None, -1
     for attempt in (1, 2):
@@ -8919,6 +8927,7 @@ def _app_input_text(c):
     except Exception:
         pass
     try:
+        _com_ready()
         import uiautomation as auto
         for ch, d in auto.WalkControl(c, includeTop=False, maxDepth=6):
             if ch.ControlTypeName == "TextControl" and ch.Name:
@@ -8972,6 +8981,7 @@ def _force_foreground(hwnd):
 
 
 def _send_to_app(app, text, send=False, confirm=False):
+    _com_ready()
     import uiautomation as auto
     auto.SetGlobalSearchTimeout(2)
     key, pb = _app_play_for(app)
@@ -9113,6 +9123,8 @@ def _self_check():
                 r = f"FAIL: {e}"
             _na = ("battery nahi hai" in r or "laptop me na" in r or "nahi hai is pc" in r.lower()
                    or "not present" in r.lower())
+            if lbl == "Hotspot" and r.startswith("ERR"):
+                _na = _na or "laptop me na" in str(_radio("WiFi"))       # Wi-Fi hi nahi to hotspot bhi nahi
             if _na:
                 na.append(lbl)
             elif (not r or "FAIL" in r or r.startswith("ERR") or r == "None"):
@@ -9671,6 +9683,7 @@ def _cursor_px():
 def _element_at(px, py):
     """Us pixel par kaunsi cheez hai (UI Automation) - click ki tasdeeq."""
     try:
+        _com_ready()
         import uiautomation as auto
         c = auto.ControlFromPoint(int(px), int(py))
         if c is None:
@@ -9789,6 +9802,7 @@ def _wa_strip(hwnd, mode):
 def _wa_editor():
     """WhatsApp ka message box (UI Automation): EditControl 'Type a message to ...'."""
     try:
+        _com_ready()
         import uiautomation as auto
         w = auto.WindowControl(searchDepth=1, Name="WhatsApp")
         if not w.Exists(1):
@@ -9847,6 +9861,7 @@ def _wa_send_verified():
             _press_enter_si()
         else:
             try:
+                _com_ready()
                 import uiautomation as auto
                 w = auto.WindowControl(searchDepth=1, Name="WhatsApp")
                 btn = None
