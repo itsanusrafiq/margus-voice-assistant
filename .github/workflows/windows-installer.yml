@@ -79,6 +79,11 @@ jobs:
           Start-Process -FilePath dist-installer/MargusSetup.exe -ArgumentList '/VERYSILENT','/SUPPRESSMSGBOXES','/NORESTART','/SP-' -Wait
           python tests/fresh_install_check.py --install-dir "$env:LOCALAPPDATA\Programs\Margus"
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+      - name: Tool sweep (every safe tool, dangerous ones must ask first)
+        shell: pwsh
+        run: |
+          python tests/tool_sweep.py --start --install-dir "$env:LOCALAPPDATA\Programs\Margus" --json sweep.json
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
       - name: Update-in-place test (installer over a running Margus)
         shell: pwsh
         run: |
