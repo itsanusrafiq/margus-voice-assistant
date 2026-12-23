@@ -25,6 +25,9 @@ NEVER = {"gemini-key.txt", "gemini-key.dpapi", "contacts.json", "laptop-memory.j
 SKIP_DIRS = {"shared", "_update", "__pycache__"}
 DEFAULT_SOURCE = r"C:\Margus\softbuild\dist\Margus"   # sirf developer ke PC par
 RELEASES_URL = "https://github.com/itsanusrafiq/margus-voice-assistant/releases/latest"
+# 2026-12-23 public: har release ke saath version.json (version, sha256, size, changes) aur MargusSetup.exe
+GH_DOWNLOAD = RELEASES_URL + "/download/"
+PERSONAL_MARK = "personal-build.txt"     # -Personal build me hoti hai: is PC ka update sirf local build se
 
 
 def _sha(p):
@@ -136,8 +139,11 @@ def check(base, cur_version=""):
     src = source(base)
     nm = _read(src / MANIFEST)
     if not nm:
-        out["error"] = ("To update, download the newest installer from GitHub: " + RELEASES_URL) if not src.exists() \
-            else "The new build has no file list (manifest)."
+        if not src.exists() and not (base / PERSONAL_MARK).exists():
+            out.update(github_check(cur_version))      # aam user: naya version GitHub se
+            return out
+        out["error"] = ("This PC uses a personal build. Update it with build-prod-run.ps1 -Personal."
+                        if (base / PERSONAL_MARK).exists() else "The new build has no file list (manifest).")
         out["url"] = RELEASES_URL
         return out
     im = _installed(base, cur_version, nm["files"])
@@ -313,3 +319,72 @@ if __name__ == "__main__":
     pl = stage(inst)
     assert sorted(pl["changed"]) == ["a.py", "b.py"] and "gemini-key.txt" not in json.dumps(pl), pl
     print("update OK", c["files"], "files,", c["size"], "| script:", Path(_script(inst, "apply")).name)
+
+
+# ---------------------------------------------------------------- GitHub releases (2026-12-23)
+def _http(url, timeout=15):
+    import urllib.request
+    return urllib.request.urlopen(urllib.request.Request(url, headers={"User-Agent": "Margus-updater"}),
+                                  timeout=timeout)
+
+
+def github_check(cur_version):
+    """Naya version GitHub par? Sirf dekhta hai - kuch download/install nahi karta."""
+    out = {"source": "github", "url": RELEASES_URL, "available": False}
+    try:
+        with _http(GH_DOWNLOAD + "version.json", timeout=10) as r:
+            info = json.loads(r.read(200000).decode("utf-8"))
+    except Exception as e:
+        out["error"] = "Could not reach GitHub to check for updates (" + type(e).__name__ + ")."
+        return out
+    v = str(info.get("version") or "")
+    out.update({"new_version": v, "available": bool(v) and _vt(v) > _vt(cur_version),
+                "size": _size(int(info.get("size") or 0)) if info.get("size") else "",
+                "items": [str(x) for x in (info.get("changes") or [])][:8],
+                "sha256": str(info.get("sha256") or "").lower(),
+                "installer": str(info.get("installer") or "MargusSetup.exe")})
+    return out
+
+
+def github_download(base, info, progress=None):
+    """Installer download karo aur sha256 milao. Wapas: installer ka rasta. Ghalat = Exception."""
+    import re as _re
+    name = info.get("installer") or "MargusSetup.exe"
+    if not _re.fullmatch(r"[A-Za-z0-9._-]+\.exe", name):
+        raise ValueError("unexpected installer name")
+    want = str(info.get("sha256") or "").lower()
+    if not _re.fullmatch(r"[0-9a-f]{64}", want):
+        raise ValueError("release has no valid sha256")
+    d = Path(base) / "_update"
+    d.mkdir(parents=True, exist_ok=True)
+    part, final = d / (name + ".part"), d / name
+    h = hashlib.sha256()
+    with _http(GH_DOWNLOAD + name, timeout=30) as r, open(part, "wb") as f:
+        total = int(r.headers.get("Content-Length") or 0)
+        got, last = 0, -1
+        while True:
+            chunk = r.read(1 << 20)
+            if not chunk:
+                break
+            f.write(chunk)
+            h.update(chunk)
+            got += len(chunk)
+            pct = int(got * 100 / total) if total else -1
+            if progress and pct // 10 != last // 10:
+                last = pct
+                try:
+                    progress(pct, got)
+                except Exception:
+                    pass
+    if h.hexdigest() != want:
+        part.unlink(missing_ok=True)
+        raise ValueError("download check failed (sha256 does not match) - nothing was installed")
+    os.replace(part, final)
+    return final
+
+
+def github_launch(installer):
+    """Installer ko alag process me chupke se chalao; Margus band hota hai, installer laga kar dobara kholta hai."""
+    import subprocess
+    subprocess.Popen([str(installer), "/SILENT", "/SUPPRESSMSGBOXES", "/NORESTART", "/RELAUNCH=1"],
+                     creationflags=0x00000008 | 0x00000200, close_fds=True)   # DETACHED | NEW_GROUP

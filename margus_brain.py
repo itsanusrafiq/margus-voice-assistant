@@ -1226,7 +1226,9 @@ class Brain:
                         ok = False
                     else:
                         self._ex = [(s, v) for (s, _), v in zip(pairs, vecs)]
-                if CONFIG["use_llm"] and ok:
+                # 2026-12-23 HALKA: keep_alive=0 par model load karke foran utar jata tha - har startup par
+                # ~2 GB RAM ka faltu jhatka. Model ab sirf asal zaroorat par load hota hai.
+                if CONFIG["use_llm"] and ok and CONFIG["keep_alive"] not in (0, "0"):
                     _ollama("/api/generate", {"model": CONFIG["planner_model"], "prompt": "",
                                               "keep_alive": CONFIG["keep_alive"],
                                               "options": {"num_ctx": CONFIG["num_ctx"]}}, 180)

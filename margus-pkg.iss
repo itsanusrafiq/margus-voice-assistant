@@ -30,6 +30,9 @@ UninstallDisplayIcon={app}\Margus.exe
 Compression=lzma2/normal
 SolidCompression=no
 WizardStyle=modern
+; Updates from inside Margus: close any Margus still running, then open it again (/RELAUNCH=1)
+CloseApplications=force
+RestartApplications=no
 
 [Files]
 Source: "{#SrcRoot}\softbuild\public\Margus\*"; DestDir: "{app}"; Flags: recursesubdirs createallsubdirs
@@ -48,3 +51,10 @@ Root: HKCU; Subkey: "Software\Microsoft\Windows\CurrentVersion\Run"; ValueType: 
 
 [Run]
 Filename: "{app}\Margus.exe"; Description: "Start Margus"; Flags: nowait postinstall skipifsilent
+Filename: "{app}\Margus.exe"; Flags: nowait; Check: IsRelaunch
+
+[Code]
+function IsRelaunch(): Boolean;
+begin
+  Result := ExpandConstant('{param:relaunch|0}') = '1';
+end;

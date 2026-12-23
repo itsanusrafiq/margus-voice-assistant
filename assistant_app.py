@@ -239,6 +239,12 @@ _WX_CODES_EN = {0: "Clear sky", 1: "Mostly clear",
                 95: "Thunderstorm", 96: "Thunderstorm",
                 99: "Thunderstorm"}
 UI_LANG = "ur"
+try:                                   # 2026-12-23: chuni hui zabaan restart ke baad bhi wahi rahe
+    _lg0 = (BASE / "live-lang.txt").read_text(encoding="utf-8").strip()
+    if _lg0 in ("ur", "en", "hi"):
+        UI_LANG = _lg0
+except Exception:
+    pass
 
 
 def _fetch_weather(lat, lon):
@@ -1151,8 +1157,8 @@ async def _ui_ws_handler(ws):
                                   "on the interface. From now on "
                                   "reply in simple English only.",
                             "ur": "User selected URDU language on "
-                                  "the interface. Ab se jawab aam "
-                                  "Urdu-Hindi mix me do.",
+                                  "the interface. Ab se har jawab sirf "
+                                  "aasaan Urdu me do - Hindi ke lafz nahi.",
                             "hi": "User selected HINDI language on "
                                   "the interface. Ab se jawab "
                                   "Hindi me do (likha hua text "
@@ -1177,7 +1183,26 @@ async def _ui_ws_handler(ws):
                         if t == "update_apply":
                             c = um.check(BASE, ver)
                             if not c.get("available"):
-                                ui_push(dict({"type": "update", "notice": "Koi naya version nahi mila"}, **c))
+                                ui_push(dict({"type": "update", "notice": "No newer version found."}, **c))
+                                return
+                            if c.get("source") == "github":
+                                # 2026-12-23 public: GitHub se installer, sha256 jaanch, phir chupke se install
+                                def _prog(pct, got):
+                                    ui_push(dict({"type": "update", "notice": f"Downloading Margus {c['new_version']}"
+                                                  + (f": {pct}%" if pct >= 0 else f": {got // 1048576} MB")}, **c))
+                                ui("sys", f"Downloading Margus {c['new_version']} from GitHub...")
+                                inst = um.github_download(BASE, c, _prog)
+                                _diary_add(f"UPDATE: {ver} -> {c['new_version']} (GitHub installer) - User ne lagaya")
+                                ui("sys", f"Download checked. Installing Margus {c['new_version']} - I will be back in "
+                                          "a minute.")
+                                time.sleep(1.0)
+                                um.github_launch(inst)
+                                time.sleep(1.0)
+                                try:
+                                    USER_QUIT_FILE.write_text("update", encoding="utf-8")
+                                except Exception:
+                                    pass
+                                _full_shutdown()
                                 return
                             plan = um.stage(BASE, ver)
                             _diary_add(f"UPDATE: {ver} -> {plan['to']} ({len(plan['changed'])} files) - User ne lagaya")
@@ -1432,6 +1457,32 @@ async def _ui_ws_handler(ws):
                 continue
             if m.get("type") == "vis":
                 _UI_VISIBLE[0] = bool(m.get("on", True))
+                continue
+            if m.get("type") in ("report_build", "report_github", "report_save"):
+                # 2026-12-23 "Report a problem": sirf technical maloomat, User pehle poori report dekhta hai
+                try:
+                    _rp = _load_sibling("margus_report")
+                    if m["type"] == "report_build":
+                        _ex = {}
+                        try:
+                            _f = _features()
+                            _ex = {"Light mode": "on" if _lite_now() else "off", "Reply language": UI_LANG,
+                                   "Gemini key added": "yes" if _gemini_key_present() else "no",
+                                   "Hermes installed": "yes" if _f.get("hermes") else "no",
+                                   "Margus browser installed": "yes" if _f.get("browser") else "no"}
+                        except Exception:
+                            pass
+                        ui_push({"type": "report", "text": _rp.build(
+                            BASE, str(m.get("what") or "")[:2000], bool(m.get("details", True)),
+                            _load_sibling("margus_onboard").VERSION, _ex)})
+                    elif m["type"] == "report_github":
+                        os.startfile(_rp.github_url(str(m.get("text") or "")[:20000]))
+                        ui_push({"type": "report_done", "msg": "GitHub opened in your browser. Sign in there and press Submit."})
+                    else:
+                        _pp = _rp.save(str(m.get("text") or "")[:50000])
+                        ui_push({"type": "report_done", "msg": "Saved to " + _pp.name + " on your Desktop."})
+                except Exception as _re:
+                    ui_push({"type": "report_done", "msg": "Could not do that: " + str(_re)[:120]})
                 continue
             if m.get("type") == "open_link":
                 _u = str(m.get("url") or "")
@@ -2125,9 +2176,44 @@ def scan_shell_apps():
     return out
 
 BROWSERS = load_browsers()
-APPS = scan_shell_apps()
-APPS.update(scan_store_apps())
-APPS.update(scan_apps())
+# 2026-12-23 TEZ SHURUAT: pehle startup ki line par do PowerShell scan chalte the (tez PC par ~1.5 s,
+# kamzor PC par 5-8 s). Ab pichhli fehrist cache se foran, pehli dafa sirf tez Start Menu scan; poora
+# scan peeche chalta hai aur nayi fehrist khud mil jati hai.
+_APPS_CACHE = BASE / "shared" / "apps-cache.json"
+
+
+def _scan_all_apps():
+    a = scan_shell_apps()
+    a.update(scan_store_apps())
+    a.update(scan_apps())
+    return a
+
+
+try:
+    APPS = json.loads(_APPS_CACHE.read_text(encoding="utf-8"))
+    if not isinstance(APPS, dict) or not APPS:
+        raise ValueError("empty cache")
+except Exception:
+    APPS = scan_apps()
+
+
+def _refresh_apps():
+    try:
+        fresh = _scan_all_apps()
+        if not fresh:
+            return
+        APPS.update(fresh)
+        for _k in [k for k in APPS if k not in fresh]:
+            APPS.pop(_k, None)
+        _APPS_CACHE.parent.mkdir(parents=True, exist_ok=True)
+        _tmp = _APPS_CACHE.with_suffix(".tmp")
+        _tmp.write_text(json.dumps(APPS, ensure_ascii=False), encoding="utf-8")
+        os.replace(_tmp, _APPS_CACHE)
+    except Exception as _ae:
+        print("APPS refresh:", _ae)
+
+
+threading.Thread(target=_refresh_apps, daemon=True, name="apps-refresh").start()
 
 # ================= PHASE 2: LAPTOP KA ZINDA NAQSHA (2026-12-01) =================
 # Har 5 minute (aur boot par): Start Menu apps, installed programs (registry),
@@ -11685,13 +11771,11 @@ def _live_boot():
             ui("sys", "(Nayi shuruaat - mic dobara on hai. Band karna ho to mic button ya Ctrl+Alt+M.)")
     except Exception:
         pass
-    # Har nayi shuruaat ki default boli URDU (User ka hukm
-    # 2026-10-27 18:26) - session me jo select kare wo chalega,
-    # lekin start hamesha Urdu se hoga.
+    # 2026-12-23 (User): "jo zabaan ek dafa select ho jaye wahi rahe" - pehle har shuruaat par zabardasti
+    # Urdu likh di jati thi. Ab Settings wali zabaan hi chalti hai (na ho to Urdu).
     try:
-        globals()["UI_LANG"] = "ur"
-        (BASE / "live-lang.txt").write_text("ur",
-                                            encoding="utf-8")
+        if not (BASE / "live-lang.txt").exists():
+            (BASE / "live-lang.txt").write_text("ur", encoding="utf-8")
     except Exception:
         pass
     try:                                   # 2026-12-10 MARGUS SHURUAT: "Start dabane par" = khud mat chalao
@@ -12123,8 +12207,12 @@ def _update_loop():
                 c = um.check(BASE, _load_sibling("margus_onboard").VERSION)
                 if c.get("available") and c.get("new_version") != told:
                     told = c["new_version"]
-                    ui_card("Naya Margus tayyar", f"Margus {told} aa gaya ({c['files']} files). Settings > Updates me "
-                                                  "'Restart and update' dabayein - main khud nahi lagati.")
+                    if c.get("source") == "github":
+                        ui_card("New Margus available", f"Margus {told} is out on GitHub. Open Settings > Updates and "
+                                                        "press 'Update' - I never install anything on my own.")
+                    else:
+                        ui_card("Naya Margus tayyar", f"Margus {told} aa gaya ({c['files']} files). Settings > Updates me "
+                                                      "'Restart and update' dabayein - main khud nahi lagati.")
                     _diary_add(f"UPDATE MILA: {told}")
         except Exception as _e:
             print("UPDATE check:", _e)

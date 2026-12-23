@@ -1894,7 +1894,7 @@ addEventListener('DOMContentLoaded', function () {
   var H = {};
   H.voice = row('Character', 'Anadia is your assistant. Margus is the worker voice. Switching restarts the voice for a moment.', sg('sChar', [['Anadia', 'Anadia'], ['Margus', 'Margus']])) +
     row('Personality', 'How she talks to you. Friend is warm and playful, Assistant is short and to the point, Mentor explains the why.', sg('sStyle', [['friend', 'Friend'], ['assistant', 'Assistant'], ['mentor', 'Mentor']]), 'style tone') +
-    row('Reply language', 'The language she answers in. You can still speak any of them.', sg('sLang', [['ur', 'Urdu mix'], ['en', 'English'], ['hi', 'Hindi']])) +
+    row('Reply language', 'She always answers in this language and keeps it after a restart. She understands Urdu, Hindi, Punjabi and English either way.', sg('sLang', [['ur', 'Urdu'], ['en', 'English'], ['hi', 'Hindi']])) +
     row('Talk like a person', 'She hears how you sound, not just what you say. Tired, rushed or happy, she matches you. Natural pauses, a real laugh, and she stops the moment you cut in.', sw('sNat'), 'natural human mood emotion pause laugh maya');
   var LOOKS = { rose: ['#F9A8D4', '244,143,190', 'Rose'], lavender: ['#C4B5FD', '180,140,255', 'Lavender'], mint: ['#86EFAC', '110,231,183', 'Mint'], amber: ['#FCD34D', '251,191,36', 'Amber'], sky: ['#93C5FD', '125,180,255', 'Sky'] };
   css.textContent += '.mgSwt{display:flex;gap:8px}.mgSwt button{width:30px;height:30px;border-radius:50%;border:2px solid transparent;cursor:pointer;box-shadow:inset 0 0 0 2px rgba(0,0,0,.25)}.mgSwt button.on{border-color:#fff}' +
@@ -1942,6 +1942,7 @@ addEventListener('DOMContentLoaded', function () {
     row('Go back to the previous version', '<span id="uRbSt">No earlier version saved yet.</span>', '<button type="button" class="mgB" id="uRb" disabled>Roll back</button>', 'rollback undo update');
   H.help = row('Take the tour', 'Anadia walks you around the screen.', '<button type="button" class="mgB" id="sTour">Start tour</button>', 'guide') +
     row('Self-test', 'Checks every tool and reports in chat.', '<button type="button" class="mgB" id="sSelf">Run</button>', 'check diagnose') +
+    row('Report a problem', 'Tell us what went wrong. You see the whole report first. It never includes your keys, chats or contacts.', '<button type="button" class="mgB" id="sReport">Report</button>', 'bug issue feedback help support problem') +
     row('Log folder', 'Opens the folder with logs and the diary, useful for support.', '<button type="button" class="mgB" id="sLogs">Open</button>', 'support files') +
     '<div class="mgR" data-k="what is new changelog update"><div class="t"><b>What is new</b><small id="sVer"></small><ul class="mgLog" id="sNew"></ul></div></div>';
 
@@ -2091,6 +2092,54 @@ addEventListener('DOMContentLoaded', function () {
   $('sTour').onclick = function () { close(); if (window.mgTour) setTimeout(window.mgTour, 250); };
   $('sSelf').onclick = function () { S({ type: 'self_test' }); saved('Self-test started. Results appear in chat.'); };
   $('sLogs').onclick = function () { S({ type: 'open_logs' }); saved('Opened the log folder'); };
+  /* ---------- Report a problem (2026-12-23) ---------- */
+  (function () {
+    var st = document.createElement('style');
+    st.textContent = '#mgRp{position:fixed;inset:0;z-index:2147482100;display:none;align-items:center;justify-content:center;background:rgba(4,6,14,.72)}#mgRp.on{display:flex}' +
+      '#mgRpC{width:min(640px,94vw);max-height:90vh;overflow:auto;border-radius:18px;padding:24px 26px;background:#16142A;border:1px solid rgba(255,255,255,.12);color:#EEF0FF;font:14px/1.5 var(--ft,system-ui)}' +
+      '#mgRpC h2{font:500 20px/1.3 var(--ft,system-ui);margin:0 0 6px}#mgRpC p{margin:0 0 12px;color:#B9BEDC}' +
+      '#mgRpC textarea{width:100%;box-sizing:border-box;border-radius:10px;border:1px solid rgba(255,255,255,.16);background:rgba(255,255,255,.05);color:#fff;font:13px/1.45 var(--ft,system-ui);padding:10px 12px;resize:vertical}' +
+      '#mgRpOut{height:180px;font-family:Consolas,monospace!important;font-size:12px!important;color:#C9C6D0!important}' +
+      '#mgRpC .row{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-top:12px}#mgRpC label{display:flex;gap:8px;align-items:center;color:#B9BEDC;font-size:13px}#mgRpMsg{color:#9FE3B4;font-size:13px;margin-top:8px;min-height:18px}';
+    document.head.appendChild(st);
+    var box = document.createElement('div'); box.id = 'mgRp';
+    box.innerHTML = '<div id="mgRpC" role="dialog" aria-modal="true" aria-labelledby="mgRpH"><h2 id="mgRpH">Report a problem</h2>' +
+      '<p>Write what went wrong. Margus adds technical details (version, Windows, recent errors). Your keys, chats, contacts, phone numbers and email are removed.</p>' +
+      '<label for="mgRpWhat" style="margin-bottom:6px">What happened?</label><textarea id="mgRpWhat" rows="3" placeholder="e.g. Anadia stopped answering after I opened WhatsApp"></textarea>' +
+      '<div class="row"><label><input type="checkbox" id="mgRpDet" checked> Add technical details</label></div>' +
+      '<label for="mgRpOut" style="margin-top:12px;margin-bottom:6px">This is exactly what will be shared:</label><textarea id="mgRpOut" readonly></textarea>' +
+      '<div class="row"><button type="button" class="mgB" id="mgRpGh">Open on GitHub</button><button type="button" class="mgB" id="mgRpCp">Copy report</button>' +
+      '<button type="button" class="mgB" id="mgRpSv">Save to Desktop</button><span style="flex:1"></span><button type="button" class="mgB" id="mgRpX">Close</button></div>' +
+      '<div id="mgRpMsg" role="status"></div><p style="font-size:12px;margin-top:6px">GitHub needs a free account. No account? Copy the report and send it on WhatsApp or email instead.</p></div>';
+    document.body.appendChild(box);
+    var t = null;
+    function rebuild() { S({ type: 'report_build', what: $('mgRpWhat').value, details: $('mgRpDet').checked }); }
+    function msg(x) { $('mgRpMsg').textContent = x; }
+    function openRp() { box.classList.add('on'); $('mgRpOut').value = 'Preparing the report...'; msg(''); rebuild(); setTimeout(function () { $('mgRpWhat').focus(); }, 50); }
+    $('sReport').onclick = openRp; window.mgReport = openRp;
+    $('mgRpX').onclick = function () { box.classList.remove('on'); };
+    box.addEventListener('keydown', function (e) { e.stopPropagation(); if (e.key === 'Escape') box.classList.remove('on'); });
+    $('mgRpWhat').addEventListener('input', function () { clearTimeout(t); t = setTimeout(rebuild, 500); });
+    $('mgRpDet').onchange = rebuild;
+    function ready() { var v = $('mgRpOut').value; if (!$('mgRpWhat').value.trim()) { msg('Please write what went wrong first.'); $('mgRpWhat').focus(); return null; } return v; }
+    $('mgRpGh').onclick = function () { var v = ready(); if (v) { S({ type: 'report_github', text: v }); msg('Opening GitHub...'); } };
+    $('mgRpSv').onclick = function () { var v = ready(); if (v) S({ type: 'report_save', text: v }); };
+    $('mgRpCp').onclick = function () {
+      var v = ready(); if (!v) return;
+      var done = function () { msg('Copied. Paste it in WhatsApp, email or GitHub.'); };
+      try { navigator.clipboard.writeText(v).then(done, function () { $('mgRpOut').select(); document.execCommand('copy'); done(); }); }
+      catch (e) { $('mgRpOut').select(); document.execCommand('copy'); done(); }
+    };
+    // settings ka asal handler is ke BAAD banta hai aur pichhla mita deta hai - is liye page poora load hone par jorna
+    addEventListener('DOMContentLoaded', function () {
+      var prev = window.mgOnMsg;
+      window.mgOnMsg = function (m) {
+        if (m && m.type === 'report') $('mgRpOut').value = m.text || '';
+        else if (m && m.type === 'report_done') msg(m.msg || '');
+        if (prev) prev(m);
+      };
+    });
+  })();
   $('sBk').onclick = function () { this.disabled = true; S({ type: 'backup_now' }); };
   $('sUnplain').onclick = function () {
     if (!confirm('Remove the plain-text copy of your Gemini key?\n\nThe key stays safe in the Windows lock and Margus keeps working. This copy cannot be brought back, but you can paste the key again any time.')) return;
@@ -2141,16 +2190,21 @@ addEventListener('DOMContentLoaded', function () {
       case 'voice_state': if (m.anadia || m.name) { VOICE = m.anadia || m.name; paint(); } break;
       case 'update':
         UPD = m; $('uCheck').disabled = false;
-        $('uSt').textContent = 'You are on Margus ' + (m.version || '?') + '. ' + (m.error ? 'Could not check: ' + m.error : m.available ? 'Margus ' + m.new_version + ' is ready (' + m.files + ' files change, ' + m.size + ').' : 'This is the newest version.');
-        if (m.url && !m.available) {
-          $('uSt').textContent = 'You are on Margus ' + (m.version || '?') + '. New versions are published on GitHub. ';
-          var gb = document.createElement('button'); gb.type = 'button'; gb.className = 'mgB'; gb.textContent = 'Open the download page';
-          gb.onclick = function () { S({ type: 'open_link', url: m.url }); }; $('uSt').appendChild(gb);
+        var gh = m.source === 'github', st = $('uSt');
+        st.textContent = 'You are on Margus ' + (m.version || '?') + '. ' + (m.error ? 'Could not check: ' + m.error
+          : m.available ? (gh ? 'Margus ' + m.new_version + ' is out' + (m.size ? ' (' + m.size + ' download)' : '') + '. Press the button to download and install it.'
+                              : 'Margus ' + m.new_version + ' is ready (' + m.files + ' files change, ' + m.size + ').')
+          : 'This is the newest version.');
+        if (gh && m.notice && /^Downloading/.test(m.notice)) st.textContent = m.notice + '. Margus will close, install and open again by itself.';
+        if (m.url && (m.error || (gh && !m.available))) {
+          var gb = document.createElement('button'); gb.type = 'button'; gb.className = 'mgB'; gb.style.marginLeft = '8px'; gb.textContent = 'Open the download page';
+          gb.onclick = function () { S({ type: 'open_link', url: m.url }); }; st.appendChild(gb);
         }
         $('uNew').innerHTML = m.available && m.items && m.items.length ? 'What changes: <ul class="mgLog">' + m.items.slice(0, 6).map(function (i) { return '<li>' + esc(i) + '</li>'; }).join('') + '</ul>' : '';
-        $('uGo').disabled = !m.available; $('uGo').textContent = m.available ? 'Restart and update to ' + m.new_version : 'Restart and update';
+        var busy = gh && m.notice && /^Downloading/.test(m.notice);
+        $('uGo').disabled = !m.available || busy; $('uGo').textContent = m.available ? (gh ? 'Download and update to ' : 'Restart and update to ') + m.new_version : 'Restart and update';
         $('uRb').disabled = !m.rollback_version; $('uRbSt').textContent = m.rollback_version ? 'Margus ' + m.rollback_version + ' is kept, in case the new one gives trouble.' : 'No earlier version saved yet.';
-        if (m.notice) saved(m.notice);
+        if (m.notice && !/^Downloading/.test(m.notice)) saved(m.notice);
         break;
       case 'settings_error': saved('Could not save: ' + (m.error || 'unknown error')); $('sBk').disabled = false; $('sMicT').disabled = false; $('sSpkT').disabled = false; break;
     }

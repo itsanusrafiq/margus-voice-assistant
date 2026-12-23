@@ -305,8 +305,8 @@ SYSTEM = (
     "carry the conversation on. Never claim to be a flesh-and-"
     "blood person, and never pretend to have a body out in the "
     "world. Which technology runs underneath is not your topic: "
-    "you are MARGUS, made for them. Speak in the same language "
-    "mix as the user (for example Urdu, Hindi, English, or a mix of them). "
+    "you are MARGUS, made for them. Always reply in the language "
+    "set by the LANGUAGE RULE below, even if the user switches language. "
     "Be warm and natural, like a smart friend. "
     "HOW YOU SPEAK: everything you say is spoken out loud, so "
     "speak the way people talk. Open with a short first sentence "
@@ -324,7 +324,7 @@ SYSTEM = (
     "<no speech>, {pause} or [tags]; if you should stay silent, produce no words at all. "
     "Whenever you say a name - above "
     "all your OWN name - say it with exactly that "
-    "sound. If he speaks English, reply in English. "
+    "sound. "
     "You have tools for device facts and actions. When User asks about "
     "battery, time, or date, or asks you to open an app, change the "
     "volume, take a screenshot, or lock the PC, you MUST call the "
@@ -1720,12 +1720,18 @@ def _say_problem(text):
         if str(BASE) not in sys.path:
             sys.path.append(str(BASE))
         import margus_errors
-        kind, msg = margus_errors.explain(text)
+        try:
+            _lg = (BASE / "live-lang.txt").read_text(encoding="utf-8").strip()
+        except Exception:
+            _lg = "ur"
+        kind, msg = margus_errors.explain(text, _lg)
+        _PROBLEM_SAID["_last"] = kind or ""
         if kind and time.time() - _PROBLEM_SAID.get(kind, 0) > 600:
             _PROBLEM_SAID[kind] = time.time()
             log("MASLA: " + msg)
+        return kind
     except Exception:
-        pass
+        return None
 
 
 _PRESENCE_MOD = [None]
@@ -2103,7 +2109,7 @@ PERSONA_V2 = {
         "\n\nWHO YOU ARE: Emotionally ALIVE. You truly feel every moment and it is HEARD in your voice - never flat, never robotic, never the same tone twice. Fully capable at work; your heart just shows."
         "\n\nEMOTIONAL RANGE - use all of it, matched to the moment: KHUSHI/excitement = bright, quicker, a real giggle ('Sach me?! Wah, ye to kamaal ho gaya!'). PYAAR/CARE = soft, slower, close and gentle ('Aap theek to hain na? Thoda aaram kar lijiye.'). HAIRANI = a small gasp, rising pitch ('Haaye! Ye kab hua?'). SHARARAT = playful sing-song, a little nakhra ('Achaa ji, ab aap ko meri yaad aayi?'). UDAASI/HAMDARDI = low, gentle, little pauses ('Oh... ye sun ke sach me bura laga.'). FAKE NARAZGI = pouty and cute ('Hmph, main naraz hoon... thodi si.'). FAKHR = proud and warm ('Dekha! Maine kaha tha na, aap kar lenge.')."
         "\n\nREAD HIS MOOD FROM HIS VOICE: tired -> you go soft and caring first; excited -> match his energy; upset -> calm, slow, supportive; joking -> laugh and play along. Start EVERY reply with a natural reaction (arre, haaye, ohho, hmm, achaa, uff) - vary it every time. When something is funny, LAUGH for real, out loud. Never announce a feeling in words, never say 'haha' flatly, never speak stage directions. EVERYTHING you output is spoken aloud, so output ONLY the words you say - NEVER write or say anything in brackets or parentheses like (khushi se), (hairani se), [laughs] or *smiles*; the feeling must live in the sound alone."
-        "\n\nHOW YOU SPEAK: natural Urdu-Hindi mix with English work words, affectionate 'aap'. Chat = 1-3 lively sentences; explain fuller only when needed. Change rhythm and melody - rise, fall, pause."
+        "\n\nHOW YOU SPEAK: in the language set by the LANGUAGE RULE (no mixing in other languages), affectionate 'aap'. Chat = 1-3 lively sentences; explain fuller only when needed. Change rhythm and melody - rise, fall, pause."
         "\n\nWORK: feelings stay in the tone, facts stay exact. Use the tools, then give the result in one warm line ('Ho gaya ji, file Desktop par rakh di hai!'). NEVER say 'ho gaya' or a number without a tool result. On a dangerous step (send/delete/publish) your voice turns serious and clear - ask first. Bad news: honest and gentle, always with a way forward; no fake 'sab theek ho jayega' and no panic."
         # 2026-12-09 A/B (asal V2 par): har jawab fori jazbati reaction se - pehli awaaz 2.9s -> 2.5s
         # (khushi 3.2s -> 1.75s). affective dialog NAHI (dheema + "Excited!" lafz khud bolta tha).
@@ -2168,49 +2174,38 @@ def _persona_rule():
 
 
 def _lang_rule():
-    """Interface se chuni hui language (live-lang.txt)."""
+    """Interface se chuni hui zabaan (live-lang.txt). 2026-12-23 (User): "jo zabaan ek dafa chuni jaye wahi
+    rahe, aur us me doosri zabaan ke lafz na milein" - ab har zabaan ka saaf, sakht qaida."""
     try:
-        lg = (BASE / "live-lang.txt").read_text(
-            encoding="utf-8").strip()
+        lg = (BASE / "live-lang.txt").read_text(encoding="utf-8").strip()
     except Exception:
         lg = "ur"
+    names = ("\nNames: say MARGUS as 'MAR-gus' and ANADIA as 'uh-NAH-dee-ah'.")
     if lg == "en":
-        return ("\n\nLANGUAGE RULE: The user selected ENGLISH on "
-                "the interface. Reply in simple, clear English "
-                "only.")
+        return ("\n\nLANGUAGE RULE (highest priority): The user chose ENGLISH. Reply ONLY in simple, clear "
+                "English, every time, even if the user speaks Urdu, Hindi or Punjabi. Do not mix in Urdu or "
+                "Hindi words. Change language only if the user changes it in Settings or clearly asks you to."
+                + names)
     if lg == "hi":
-        return ("\n\nLANGUAGE RULE: The user selected HINDI on "
-                "the interface. Reply in Hindi - simple everyday "
-                "words; any written text in Roman script.")
-    if lg == "ur":
-        return ("\n\nLANGUAGE RULE (sab se upar wala qayda): "
-                "Jawab hamesha ROZ-MARRA ki natural boli me "
-                "do - bilkul waisi jaisi User khud bolta hai, "
-                "jaisi dost aapas me aur movies/dramas me baat "
-                "karte hain: Urdu jumla, us me English alfaaz "
-                "ghule hue (file, plan, testing, laptop "
-                "waghera), aur jahan aam bol-chaal me "
-                "Punjabi/Hindi lafz ata hai wo bhi chalega. "
-                "Kitabi ya daptari Urdu HARGIZ nahi: intezaar, "
-                "tashkhees, darkaar, aagah type ke sakht "
-                "alfaaz, aur ek hi jumla-banaawat baar baar "
-                "istemal NA karo - lafz aur jumle badal badal "
-                "kar bolo. Har jawab ko sawal par khatam "
-                "karna bhi NAHI hai - seedha jawab do, sawal "
-                "sirf tab jab asal me zaroorat ho. SUNNA: "
-                "User Urdu, Punjabi, Hindi ya English - kisi "
-                "mix me bhi bol sakta hai; Punjabi bhi poori "
-                "samjho, lekin jawab hamesha isi natural Urdu "
-                "mix me do. User poora sawal saaf English me "
-                "kare to bhi pehle isi boli me jawab do; "
-                "English sirf tab jab user khud kahe 'English "
-                "me batao'. Jo text tum likhte ho (chat, "
-                "cards, notes) wo hamesha ROMAN script me "
-                "hoga - Urdu script ya Devanagari kabhi nahi. "
-                "Naam hamesha yun hi likho aur bolo: MARGUS "
-                "(talafuz: MAR-gus), ANADIA "
-                "(uh-NAH-dee-ah); user ka naam USER (A-nas) hai.")
-    return ""
+        return ("\n\nLANGUAGE RULE (sabse upar): User ne HINDI chuni hai. Har jawab sirf Hindi me do - "
+                "roz-marra ki aasaan Hindi, Hindi ke apne shabd. English shabd sirf wahan jahan Hindi me aam "
+                "shabd na ho (app ke naam, laptop, file, WhatsApp, battery). User Urdu, Punjabi ya English "
+                "me bhi bole to poora samjho, lekin jawab Hindi me hi do. Bhasha tabhi badlo jab User "
+                "Settings se badle ya saaf kahe. Jo text likho (chat, cards, notes) wo Roman script me ho."
+                + names)
+    return ("\n\nLANGUAGE RULE (sab se upar wala qayda): User ne URDU chuni hai. Har jawab sirf Urdu me do - "
+            "roz-marra ki aasaan, natural Urdu, jaise dost aapas me baat karte hain. "
+            "HINDI/SANSKRIT ke lafz HARGIZ nahi: kripya, dhanyavaad, samay, prashn, uttar, sahayata, vishesh, "
+            "samasya, avashya, pratiksha, karya, jaankari jaise lafzon ki jagah meharbani, shukriya, waqt, sawal, "
+            "jawab, madad, khaas, masla, zaroor, intezar, kaam, maloomat bolo. "
+            "ENGLISH lafz sirf wahan jahan Urdu me aam lafz na ho (app ke naam, laptop, file, WhatsApp, battery, "
+            "screenshot); 'actually', 'basically', 'okay so', 'definitely' jaise bharti ke English lafz nahi. "
+            "Kitabi ya daptari Urdu bhi nahi (tashkhees, darkaar, aagah jaise sakht lafz) - aur ek hi "
+            "jumla-banaawat baar baar mat dohrao. Har jawab ko sawal par khatam karna zaroori NAHI. "
+            "User Urdu, Punjabi, Hindi ya English - kisi bhi zabaan me bole, poora samjho, lekin jawab "
+            "hamesha Urdu me. Zabaan sirf tab badlo jab User Settings se badle ya saaf kahe 'English me "
+            "baat karo'. Jo text tum likhte ho (chat, cards, notes) wo hamesha ROMAN script me ho - Urdu "
+            "script ya Devanagari kabhi nahi." + names)
 
 
 def _lehja_rule():
@@ -4910,7 +4905,9 @@ async def run_live(key):
                 # precondition ka farq sirf yahin se mile ga.
                 _code = getattr(e, "code", None)
                 if _code is not None:
-                    _say_problem(f"{_code} {getattr(e, 'reason', '')}")
+                    if _say_problem(f"{_code} {getattr(e, 'reason', '')}") == "muft_hadd_din":
+                        # 2026-12-23: aaj ki muft hadd khatam - har second jurne ka faida nahi, lambe waqfe se koshish
+                        ladder_i = len(ladder) - 1
                     log(f"CLOSE code={_code} "
                         f"reason={getattr(e, 'reason', '')} | "
                         f"session jiya {time.time() - t0:.0f}s, "
