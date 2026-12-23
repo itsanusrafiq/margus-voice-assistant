@@ -1,4 +1,4 @@
-# Margus — Voice Assistant & AI Agent
+# Margus — Voice Assistant + AI Agent
 
 A free voice assistant and AI agent for Windows. You talk to **Anadia**, who answers in real time in Urdu, Hindi or English. Bigger jobs go to **Margus**, an agent that works on your laptop in the background and asks you before anything important.
 
