@@ -27,7 +27,8 @@
   var C = $('mgObC'), prof = {}, step = 0, micStream = null, micRaf = 0;
   var STEPS = [
     function () {
-      return '<h2>Hi! I am Anadia.</h2><p>I talk with you and help you, and Margus does the work on your laptop. Let us set things up in two minutes.</p>' +
+      return '<img src="/brand/margus-logo-512.png" alt="Margus" width="132" height="132" style="display:block;margin:-10px auto 4px">' +
+        '<h2>Hi! I am Anadia.</h2><p>I talk with you and help you, and Margus does the work on your laptop. Let us set things up in two minutes.</p>' +
         '<p style="color:#E7E2FF">One promise: I will never pretend. If I am not sure, I will say so, and if something did not work, I will tell you plainly.</p>';
     },
     function () {

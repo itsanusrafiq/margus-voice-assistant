@@ -26,10 +26,14 @@ PrivilegesRequired=lowest
 OutputDir={#SrcRoot}\softbuild\installer
 OutputBaseFilename=MargusSetup
 SetupIconFile={#SrcRoot}\margus.ico
+WizardImageFile={#SrcRoot}\assets\logo\wizard.bmp,{#SrcRoot}\assets\logo\wizard@2x.bmp
+WizardSmallImageFile={#SrcRoot}\assets\logo\wizard-small.bmp,{#SrcRoot}\assets\logo\wizard-small@2x.bmp
 UninstallDisplayIcon={app}\Margus.exe
 Compression=lzma2/normal
 SolidCompression=no
 WizardStyle=modern
+; Update ke baad Windows icons taaza kare (warna taskbar par pin kiya purana icon reh jata hai)
+ChangesAssociations=yes
 ; Updates from inside Margus: close any Margus still running, then open it again (/RELAUNCH=1)
 CloseApplications=force
 RestartApplications=no

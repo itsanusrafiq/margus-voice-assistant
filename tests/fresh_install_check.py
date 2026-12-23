@@ -149,6 +149,25 @@ def main():
         r = tool("save_contact", {"name": "No Code", "phone": "03001234567"})
         check("country code" in r.lower(), "number without country code is refused", r[:100])
 
+        # 7b. opening Margus again while it runs (e.g. from the notch) must bring the full window back
+        ledger = d / "shared" / "ui-ledger.log"
+        tool("ui_mode", {"action": "mini"})
+        time.sleep(3)
+        n0 = len(ledger.read_text(encoding="utf-8", errors="replace").splitlines()) if ledger.exists() else 0
+        p2 = subprocess.Popen([str(exe)], cwd=str(d))
+        try:
+            p2.wait(30)
+            second_exited = True
+        except subprocess.TimeoutExpired:
+            second_exited = False
+            p2.kill()
+        time.sleep(4)
+        new = ledger.read_text(encoding="utf-8", errors="replace").splitlines()[n0:] if ledger.exists() else []
+        check(second_exited, "a second copy of Margus closes itself")
+        check(any("full() called" in ln for ln in new), "opening Margus again brings its full window back",
+              "; ".join(x[20:60] for x in new[-3:]))
+        check(proc.poll() is None, "the first Margus is still running")
+
         # 8. startup timing (BOOT marks written by the app to shared/console.log)
         log = d / "shared" / "console.log"
         boots = {}

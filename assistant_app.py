@@ -49,6 +49,30 @@ import webbrowser
 from datetime import datetime
 from pathlib import Path
 
+def _bring_running_margus_forward():
+    """2026-12-23: User ne Margus dobara khola jab wo pehle se chal raha tha (notch me ya peeche) - pehle
+    dusri copy chup chaap band ho jati thi aur lagta tha kuch hua hi nahi. Ab chalte Margus ki poori window
+    saamne aati hai. (Ye copy User ke click se chali hai, is liye Windows ise window aage lane deta hai.)"""
+    import json as _j
+    import uuid as _uu
+    try:
+        _b = Path(sys.executable).resolve().parent if getattr(sys, "frozen", False) else Path(__file__).resolve().parent
+        u32 = ctypes.windll.user32
+        u32.AllowSetForegroundWindow(-1)            # ASFW_ANY: chalta Margus bhi aage aa sake
+        _lt = _b / "shared" / "live-tools"
+        if _lt.is_dir():                            # chalte Margus se: page ko poori window par lao
+            _rid = "fwd" + _uu.uuid4().hex[:10]
+            (_lt / f"req-{_rid}.tmp").write_text(_j.dumps({"id": _rid, "name": "ui_mode", "args": {"action": "full"}}),
+                                                 encoding="utf-8")
+            os.replace(_lt / f"req-{_rid}.tmp", _lt / f"req-{_rid}.json")
+        h = u32.FindWindowW(None, "MARGUS")
+        if h:
+            u32.ShowWindow(h, 9)                    # SW_RESTORE
+            u32.SetForegroundWindow(h)
+    except Exception:
+        pass
+
+
 # SINGLE INSTANCE: startup cleanup, servers ya threads chalane se PEHLE
 # mutex check karo - warna dusri copy active session ki files mita deti hai.
 try:
@@ -56,6 +80,7 @@ try:
                                                "MuseJarvisAssistantApp")
     if ctypes.windll.kernel32.GetLastError() == 183:
         print("Assistant pehle se chal raha hai - dusri copy band.")
+        _bring_running_margus_forward()
         raise SystemExit(0)
 except SystemExit:
     raise
@@ -1921,6 +1946,23 @@ def _ui_threads():
                         self.send_error(403)
                         return
                     _p = self.path.split("?")[0]
+                    if _p.startswith("/brand/"):
+                        # 2026-12-23 logo files (sirf brand folder ki .png, naam me koi ajeeb harf nahi)
+                        import re as _rb
+                        _bn = _p[7:]
+                        _bf = BASE / "brand" / _bn
+                        if not _rb.fullmatch(r"[a-z0-9\-]+\.png", _bn) or not _bf.is_file():
+                            self.send_error(404)
+                            return
+                        _body = _bf.read_bytes()
+                        self.send_response(200)
+                        self.send_header("Content-Type", "image/png")
+                        self.send_header("Content-Length", str(len(_body)))
+                        self.send_header("Cache-Control", "max-age=86400")
+                        self.send_header("X-Content-Type-Options", "nosniff")
+                        self.end_headers()
+                        self.wfile.write(_body)
+                        return
                     if _p.startswith(("/v3d/", "/c3d/")):
                         self._asset3d(_p)
                         return

@@ -90,7 +90,7 @@
   ];
 
   var wrap = document.createElement('div'); wrap.id = 'mgSet'; wrap.setAttribute('role', 'dialog'); wrap.setAttribute('aria-modal', 'true'); wrap.setAttribute('aria-label', 'Settings');
-  var rail = '<nav id="mgRail" aria-label="Settings sections"><h2><i></i><span>Settings</span></h2><input id="mgFind" type="search" placeholder="Search settings" aria-label="Search settings">';
+  var rail = '<nav id="mgRail" aria-label="Settings sections"><h2><img src="/brand/mark-96.png" alt="" width="26" height="26" style="flex:none"><span>Settings</span></h2><input id="mgFind" type="search" placeholder="Search settings" aria-label="Search settings">';
   SECS.forEach(function (s) { rail += '<button type="button" data-s="' + s[0] + '"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + IC[s[0]] + '</svg><span>' + s[1] + '</span></button>'; });
   rail += '<div class="ver" id="mgVerT">Margus</div></nav>';
   wrap.innerHTML = '<div id="mgSetP">' + rail + '<div id="mgMain"><div id="mgHead"><h3 id="mgTitle">Settings</h3><button type="button" id="mgX" aria-label="Close settings">&#10005;</button></div><div id="mgBody"></div></div>' +

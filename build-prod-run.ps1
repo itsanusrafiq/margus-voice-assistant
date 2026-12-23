@@ -36,6 +36,8 @@ foreach ($f in 'margus_ui.html','live_mode.py','talker.py','margus_memory.py','m
 if (Test-Path "$src\skills") { New-Item -ItemType Directory -Force "$dist\skills" | Out-Null; Copy-Item "$src\skills\*" "$dist\skills" -Recurse -Force -Exclude "skills" }
 if (Test-Path "$src\brain") { Copy-Item "$src\brain" "$dist\brain" -Recurse -Force }
 # 2026-12-11: 3D characters (three.js + three-vrm, aur VRoid se bane .vrm)
+New-Item -ItemType Directory -Force "$dist\brand" | Out-Null
+foreach ($f in 'mark-96.png','mark-32.png','icon-64.png','margus-logo-512.png') { Copy-Item "$src\assets\logo\$f" "$dist\brand\$f" -Force }
 foreach ($d in 'vendor3d','chars3d','playbooks') { if (Test-Path "$src\$d") { New-Item -ItemType Directory -Force "$dist\$d" | Out-Null; Copy-Item "$src\$d\*" "$dist\$d" -Recurse -Force } }
 New-Item -ItemType Directory -Force "$dist\shared" | Out-Null
 if ($Personal) { 'personal build - update only with build-prod-run.ps1 -Personal' | Set-Content "$dist\personal-build.txt" -Encoding UTF8

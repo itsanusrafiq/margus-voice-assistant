@@ -8,8 +8,12 @@ import json
 import time
 from pathlib import Path
 
-VERSION = "3.3.3"
+VERSION = "3.3.4"
 CHANGELOG = {
+    "3.3.4": [
+        "New Margus logo everywhere: the app icon, taskbar, Start menu, shortcuts, the installer and inside the app.",
+        "If you open Margus again while I am already running (for example in the small notch), my full window now comes to the front instead of nothing happening.",
+    ],
     "3.3.3": [
         "Setup now checks your Gemini key with Google right away and tells you plainly if it is wrong. When setup is done, I start listening by myself.",
         "Uninstalling now closes me first, removes my start-with-Windows entry, and asks whether to delete your data (the default keeps it).",
