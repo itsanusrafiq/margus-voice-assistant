@@ -8,8 +8,13 @@ import json
 import time
 from pathlib import Path
 
-VERSION = "3.3.2"
+VERSION = "3.3.3"
 CHANGELOG = {
+    "3.3.3": [
+        "Setup now checks your Gemini key with Google right away and tells you plainly if it is wrong. When setup is done, I start listening by myself.",
+        "Uninstalling now closes me first, removes my start-with-Windows entry, and asks whether to delete your data (the default keeps it).",
+        "My skills no longer assume you live in Pakistan: times, prices and audiences follow your own city and country.",
+    ],
     "3.3.2": [
         "I start faster: my window opens as soon as I am ready (no fixed 8 second wait), and my voice starts right after.",
         "Fixed: when I asked \"Send kar dun?\" and you said \"kar do\", I sometimes refused. Your yes now works for a message I already typed in the app.",

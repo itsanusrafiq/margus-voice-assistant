@@ -51,7 +51,7 @@
         '<button type="button" class="mgBtn mgGhost" id="mgSpk">Speaker test</button> <span id="mgMicMsg" style="color:#B9BEDC;margin-left:8px"></span>';
     },
     function () {
-      return '<h2>All set!</h2><p>I will call you "' + (prof.call_me || 'friend') + '"' + (prof.city ? ' and tell you the weather in ' + prof.city : '') + '. Want a quick tour? It takes one minute.</p>';
+      return '<h2>All set!</h2><p>I will call you "' + (prof.call_me || 'friend') + '"' + (prof.city ? ' and tell you the weather in ' + prof.city : '') + '.' + (keyOk ? ' My voice is connected, so I will start listening when you close this.' : '') + ' Want a quick tour? It takes one minute.</p>';
     }];
   function dots() { var h = ''; for (var i = 0; i < STEPS.length; i++) h += '<i class="' + (i === step ? 'on' : '') + '"></i>'; return h; }
   function render() {
@@ -76,15 +76,32 @@
     if ($('mgName') && $('mgName').value.trim()) prof.call_me = $('mgName').value.trim();
     if ($('mgCity') && $('mgCity').value.trim()) prof.city = $('mgCity').value.trim();
     if ($('mgWork') && $('mgWork').value.trim()) prof.work = $('mgWork').value.trim();
-    if ($('mgKey') && $('mgKey').value.trim().length > 10) { S({ type: 'key_set', key: $('mgKey').value.trim() }); $('mgKey').value = ''; }
+  }
+  var keyOk = false;
+  function checkKey(k) {
+    var me = $('mgKeyMsg'), btn = $('mgNext'), done = false;
+    me.style.color = '#B9BEDC'; me.textContent = 'Checking your key with Google...'; if (btn) btn.disabled = true;
+    var timer = setTimeout(function () { if (done) return; done = true; window.__mgKeyCb = null; if (btn) btn.disabled = false;
+      me.textContent = 'The check is taking long. You can go on and test the key later in Settings > Brain & keys.'; }, 20000);
+    window.__mgKeyCb = function (m) {
+      if (!m.tested || done) return; done = true; clearTimeout(timer); window.__mgKeyCb = null; if (btn) btn.disabled = false;
+      if (m.ok) { keyOk = true; $('mgKey').value = ''; step++; render(); }
+      else { me.style.color = '#FF9C9C'; me.textContent = m.msg || 'Google did not accept this key.'; }
+    };
+    S({ type: 'key_set', key: k });
   }
   function next() {
     collect();
+    // 2026-12-23: key ka qadam - pehle Google se jaancho, phir aage (ghalat key par wajah batao)
+    if (step === 4 && $('mgKey') && $('mgKey').value.trim().length > 10) { checkKey($('mgKey').value.trim()); return; }
     if (step === 3 || step === STEPS.length - 2) S({ type: 'profile_save', profile: prof });
     step = Math.min(step + 1, STEPS.length - 1); render();
   }
   function open() { step = 0; box.classList.add('on'); render(); }
-  function close() { stopMic(); box.classList.remove('on'); S({ type: 'profile_save', profile: prof }); }
+  function close() {
+    stopMic(); box.classList.remove('on'); S({ type: 'profile_save', profile: prof });
+    if (keyOk) S({ type: 'live_start' });          // 2026-12-23: key sahi thi - Anadia foran sunna shuru kare
+  }
   function startMic() {
     if (!navigator.mediaDevices) { $('mgMicMsg').textContent = 'No microphone found.'; return; }
     navigator.mediaDevices.getUserMedia({ audio: true }).then(function (st) {
@@ -259,6 +276,8 @@ addEventListener('DOMContentLoaded', function () {
       if (m && m.type === 'features') {
         var h = document.querySelector('header [data-view="vHerm"]'); if (h) h.style.display = m.hermes ? '' : 'none';
         var b = document.querySelector('header [data-view="vBrow"]'); if (b) b.style.display = m.browser ? '' : 'none';
+      } else if (m && m.type === 'key_result' && window.__mgKeyCb) {
+        window.__mgKeyCb(m);
       } else if (m && m.type === 'need_key') {
         var ob = document.getElementById('mgOb');
         if (window.mgSettings && !(ob && ob.classList.contains('on'))) { try { window.mgSettings('brain'); } catch (e) {} }

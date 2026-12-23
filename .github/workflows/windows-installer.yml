@@ -71,6 +71,7 @@ jobs:
           python -c "import json,sys,importlib.util as u; s=u.spec_from_file_location('ob','margus_onboard.py'); m=u.module_from_spec(s); s.loader.exec_module(m); json.dump({'version': m.VERSION, 'build': int(sys.argv[1]), 'installer': 'MargusSetup.exe', 'sha256': sys.argv[2], 'size': int(sys.argv[3]), 'changes': m.CHANGELOG.get(m.VERSION, [])}, open('dist-installer/version.json','w',encoding='utf-8'), ensure_ascii=False, indent=1)" ${{ github.run_number }} $sha $size
           Get-Content dist-installer/version.json
           "VER=$ver" >> $env:GITHUB_ENV
+          "APPVER=$app" >> $env:GITHUB_ENV
           "SHA=$sha" >> $env:GITHUB_ENV
       - name: Fresh install test (clean Windows)
         shell: pwsh
@@ -83,24 +84,38 @@ jobs:
         run: |
           python tests/upgrade_check.py "$env:GITHUB_WORKSPACE\dist-installer\MargusSetup.exe" --install-dir "$env:LOCALAPPDATA\Programs\Margus"
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+      - name: Uninstall test
+        shell: pwsh
+        run: |
+          python tests/uninstall_check.py --install-dir "$env:LOCALAPPDATA\Programs\Margus"
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
       - uses: actions/upload-artifact@v4
         with:
           name: Margus-Windows-Installer
           path: dist-installer/*
           if-no-files-found: error
-      - name: Publish on the "windows-latest" release
+      - name: Publish the release (once per version)
         if: github.ref == format('refs/heads/{0}', github.event.repository.default_branch)
         env:
           GH_TOKEN: ${{ github.token }}
         shell: bash
         run: |
-          tag="windows-latest"
-          notes="Margus ${VER} for Windows, built from ${GITHUB_REF_NAME} at ${GITHUB_SHA::7}.
+          # Ek version = ek release, aur wahi installer file. Windows SmartScreen ki "shohrat" har file ki
+          # alag ginti hai - har push par nayi file banane se wo har dafa zero se shuru hoti thi.
+          tag="v${APPVER}"
+          if gh release view "$tag" >/dev/null 2>&1; then
+            echo "Release $tag already exists - keeping its installer. Bump VERSION in margus_onboard.py for a new release."
+            exit 0
+          fi
+          notes="Margus ${APPVER} for Windows (build ${VER}, commit ${GITHUB_SHA::7}).
 
-          Run MargusSetup.exe. It installs for your Windows user (no admin) and adds Desktop, Start Menu and startup shortcuts. Windows may show a SmartScreen warning because the installer is not code-signed: choose More info, then Run anyway.
+          Download MargusSetup.exe and run it. It installs for your Windows user only, no admin needed.
+          Windows may show \"Windows protected your PC\" because the installer is not code-signed yet: choose More info, then Run anyway.
+          Margus checks for new versions by itself (Settings > Updates).
 
-          On first run, open Settings and paste your own Gemini API key. Nothing personal ships in this build.
+          On first start, Anadia helps you add your own free Gemini key. Nothing personal ships in this build.
 
-          SHA-256: ${SHA}"
-          gh release delete "$tag" --cleanup-tag -y >/dev/null 2>&1 || true
-          gh release create "$tag" dist-installer/* --title "Margus - Voice Assistant + AI Agent ${VER}" --notes "$notes" --latest --target "$GITHUB_SHA"
+          SHA-256 of MargusSetup.exe: ${SHA}"
+          gh release create "$tag" dist-installer/* --title "Margus - Voice Assistant + AI Agent ${APPVER}" --notes "$notes" --latest --target "$GITHUB_SHA"
+          # purana har-push wala release hatao (ab har version ka apna release hai)
+          gh release delete windows-latest --cleanup-tag -y >/dev/null 2>&1 || true

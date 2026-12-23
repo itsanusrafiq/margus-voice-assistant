@@ -10,7 +10,7 @@ owner: margus
 - "Apne tools/skills test karo", "khud ko check karo".
 
 ## Pakke usool
-1. Har device fact TOOL se: `get_battery`, `battery_health`, `network_info`, `pc_info`, `usb_info`, `list_running_apps`, `pc_slow_reason`. Kabhi andaza nahi.
+1. Har device fact TOOL se: `get_battery`, `battery_health`, `network_info`, `pc_info`, `usb_info`, `list_running_apps` (PC dheema ho to isi se dekho kaun zyada RAM/CPU le raha hai). Kabhi andaza nahi.
 2. Apni jaanch = `self_test` - asal me har tool chala kar ~30-40 second me pass/fail report deta hai (shared/self-test/). Is dauran "test chal raha hai" sach hai; khatam par report sunao.
 3. `start_task` sirf fehrist nahi - wo kaam ko asal me chalata hai. "Kar raha hun / updates dunga" sirf tab jab koi tool sach me chal raha ho.
 

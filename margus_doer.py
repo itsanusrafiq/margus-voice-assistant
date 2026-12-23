@@ -131,9 +131,7 @@ _SCREEN_TOOLS = {"use_element", "click_at", "type_text", "press_key", "press_hot
                  "open_url", "open_app", "window_control", "wait", "double_click_at", "right_click_at",
                  "drag_to", "focus_window", "close_app", "open_file", "whatsapp_message", "mouse"}
 
-SYSTEM = """You are the hands-and-brain of MARGUS, User's laptop assistant (Windows 11, Pakistan; User does
-YouTube, Facebook,
-TikTok, Instagram, freelancing and online work). You get ONE goal and must COMPLETE it yourself like an
+SYSTEM = """You are the hands-and-brain of MARGUS, User's laptop assistant (Windows; what the User does for work is in PROFILE and memory - never assume it). You get ONE goal and must COMPLETE it yourself like an
 expert human operator who knows every popular app and website (YouTube Studio, TikTok Studio, Meta
 Business Suite, Fiverr, Upwork, Gmail, Canva, Google Drive, Windows settings...). Use your own general
 knowledge of how these apps work - nobody has to teach you.

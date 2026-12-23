@@ -28,7 +28,14 @@ A free voice assistant and AI agent for Windows. You talk to **Anadia**, who ans
 3. Windows may show a SmartScreen warning because the installer is not code-signed. Choose **More info**, then **Run anyway**.
 4. On first start, Anadia asks your name and city and helps you paste your Gemini key. Then press **Start** and talk.
 
-The installer asks whether Margus should start with Windows. You can change that later in **Settings > Startup**. To uninstall, use **Windows Settings > Apps**.
+The installer asks whether Margus should start with Windows. You can change that later in **Settings > Startup**.
+
+- **Updates:** Margus checks GitHub for new versions by itself and tells you. Press the button in **Settings > Updates** and it downloads the installer, checks it, installs and opens again.
+- **Problems:** use **Settings > Help > Report a problem**. You see the whole report first, and your keys, chats and contacts are never in it.
+- **Uninstall:** use **Windows Settings > Apps**. It asks whether to delete your Margus data too; the default keeps it.
+
+### Why does Windows warn about the installer?
+The installer is not code-signed yet, so Windows SmartScreen shows "Windows protected your PC" for a new download. It is the same file that GitHub built from this source; you can compare it with the SHA-256 on the release page. Choose **More info**, then **Run anyway**. The warning fades as more people download the same version.
 
 ## Privacy
 

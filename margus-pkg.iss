@@ -53,8 +53,26 @@ Root: HKCU; Subkey: "Software\Microsoft\Windows\CurrentVersion\Run"; ValueType: 
 Filename: "{app}\Margus.exe"; Description: "Start Margus"; Flags: nowait postinstall skipifsilent
 Filename: "{app}\Margus.exe"; Flags: nowait; Check: IsRelaunch
 
+[UninstallRun]
+; Margus chal raha ho to pehle band (warna files nahi hatengi)
+Filename: "{sys}\taskkill.exe"; Parameters: "/IM Margus.exe /T /F"; Flags: runhidden waituntilterminated; RunOnceId: "StopMargus"
+
 [Code]
 function IsRelaunch(): Boolean;
 begin
   Result := ExpandConstant('{param:relaunch|0}') = '1';
+end;
+
+procedure CurUninstallStepChanged(CurUninstallStep: TUninstallStep);
+begin
+  if CurUninstallStep = usPostUninstall then
+  begin
+    { App ki apni "Windows ke saath shuru ho" entry bhi hatao (Settings > Startup ne banayi ho to) }
+    RegDeleteValue(HKEY_CURRENT_USER, 'Software\Microsoft\Windows\CurrentVersion\Run', 'Margus');
+    { User ka data sirf poochh kar - default jawab NO (chupke se uninstall me data rehta hai) }
+    if MsgBox('Also delete your Margus data?' + #13#10 + #13#10 +
+              'This removes your memory, contacts, notes, reminders, keys and settings from this PC. It cannot be undone.',
+              mbConfirmation, MB_YESNO or MB_DEFBUTTON2) = IDYES then
+      DelTree(ExpandConstant('{app}'), True, True, True);
+  end;
 end;

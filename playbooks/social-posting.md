@@ -8,7 +8,7 @@ Platforms change often. Before advising on limits or algorithms, check the curre
   - The only exception: a channel he has set to auto-post in Settings. That is not built yet, so always ask.
 - **Logins:** User logs in to each platform himself in Margus's browser. If a page asks for a login or verification code, stop and ask him.
 - **Licensed drama clips:** check what the license allows (licensor's terms) before using them on any platform. If unsure, ask.
-- **Language:** match the audience. His audience is Pakistani/Indian, mostly Hindi/Urdu speaking.
+- **Language:** match the audience of that channel (check the channel's About in Channels, or ask once).
   - Captions: Roman Urdu or Hindi.
   - Hashtags: mixed English and Hindi.
 
@@ -24,12 +24,12 @@ Start from one source, e.g. a drama compilation or a Short:
 | Reddit | Only where the subreddit allows it | Read the subreddit rules first, no spam; aim for at most 1 in 10 posts being self-promotion |
 
 ## Reddit
-- Find subreddits with the `researcher` subagent: K-drama/C-drama communities, Hindi dubbing, Pakistani entertainment.
+- Find subreddits with the `researcher` subagent: communities that fit the channel's topic and language.
 - **Read before posting:**
   - each subreddit's rules (sidebar and wiki);
   - its flair requirements;
   - whether self-promotion is allowed at all.
-- Write like a fan sharing something, not an ad. Use a discussion-style title and disclose that it is his channel when the rules require it.
+- Write like a fan sharing something, not an ad. Use a discussion-style title and disclose that it is their channel when the rules require it.
 - Always ask before posting. New or low-karma accounts get filtered. Tell User if that is likely.
 
 ## X (Twitter)

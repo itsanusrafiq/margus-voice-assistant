@@ -8,7 +8,7 @@
    - **Findings:** a table where it helps.
    - **Recommendation:** with reasons.
    - **Sources:** every link.
-4. For the Pakistani market, give prices in PKR (and USD), and consider what is available locally (JazzCash/Easypaisa, local couriers).
+4. Give prices in the user's local currency (from the city/country in PROFILE or memory; ask once if unknown) and in USD, and consider what is available where they live (local payment methods, local couriers).
 
 ## File organizing (Downloads, Desktop, drives)
 - **Plan first.** Scan with sizes and dates. Propose a folder scheme, then `ask_user` once with the plan.

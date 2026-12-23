@@ -40,5 +40,5 @@ description: Connect a new service through its API, keep its credential in secur
 - Kharcha/free-tier ki hadd User ko saaf bata di hai?
 
 ## Margus team me kaun kya kare
-- Key/password chat me KABHI nahi - User key khud file me rakhe (jaise gemini-key.txt). Hermes `hermes auth`/config se, Margus `margus_llm` ki key files se.
+- Key/password chat me KABHI nahi - User key khud Settings > Brain & keys me daale (Gemini), aur Jobs page par (Anthropic). Margus keys Windows ke taale (DPAPI) me rakhta hai. Hermes apni config (`hermes auth`) se.
 - Paid/free-tier ki had pehle User ko; setup ke baad chhota asal test call; istemal skill/notes me likho.

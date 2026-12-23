@@ -923,24 +923,29 @@ def _settings_payload():
 
 
 def _key_test_push():
+    """Gemini key Google se jaancho. 2026-12-23: key header me (URL me nahi), English aur saaf wajah."""
     ok = False
-    msg = "Pehle key save karo."
+    msg = "Save a key first."
     try:
         kv = _mkey()
         if kv:
+            import urllib.error as _ue
             import urllib.request as _u
-            req = _u.Request(
-                "https://generativelanguage.googleapis.com"
-                "/v1beta/models?key=" + kv)
-            with _u.urlopen(req, timeout=12) as r:
-                ok = (r.status == 200)
-            msg = ("Key chal rahi hai - Google ne qabool "
-                   "kar li." if ok else
-                   "Google ne key qabool nahi ki.")
+            req = _u.Request("https://generativelanguage.googleapis.com/v1beta/models?pageSize=1",
+                             headers={"x-goog-api-key": kv})
+            try:
+                with _u.urlopen(req, timeout=12) as r:
+                    ok = (r.status == 200)
+                msg = "The key works. Google accepted it." if ok else "Google did not accept this key."
+            except _ue.HTTPError as he:
+                msg = ("Google says this key is not valid. Copy it again from Google AI Studio."
+                       if he.code in (400, 401, 403) else f"Google answered with error {he.code}. Try again in a minute.")
+            except _ue.URLError:
+                msg = "Could not reach Google. Check your internet, then try again."
     except Exception as e:
-        msg = "Test fail (" + type(e).__name__ + ")."
+        msg = "The check failed (" + type(e).__name__ + ")."
     try:
-        ui_push({"type": "key_result", "ok": ok, "msg": msg})
+        ui_push({"type": "key_result", "ok": ok, "msg": msg, "tested": True})
     except Exception:
         pass
 
@@ -1501,20 +1506,15 @@ async def _ui_ws_handler(ws):
                         except Exception:
                             (BASE / "gemini-key.txt").write_text(
                                 kv, encoding="utf-8")
-                        ui_push({"type": "key_result",
-                                 "ok": True,
-                                 "msg": "Key save ho gayi. "
-                                        "Agli live session se "
-                                        "yehi chalegi."})
+                        ui_push({"type": "key_result", "ok": True, "saved": True,
+                                 "msg": "Key saved. Checking it with Google..."})
+                        threading.Thread(target=_key_test_push, daemon=True).start()
                     except Exception as e:
-                        ui_push({"type": "key_result",
-                                 "ok": False,
-                                 "msg": "Save fail: "
-                                        + str(e)[:50]})
+                        ui_push({"type": "key_result", "ok": False, "tested": True,
+                                 "msg": "Could not save the key: " + str(e)[:50]})
                 else:
-                    ui_push({"type": "key_result",
-                             "ok": False,
-                             "msg": "Key bohat chhoti hai."})
+                    ui_push({"type": "key_result", "ok": False, "tested": True,
+                             "msg": "That key is too short. Copy the whole key."})
                 continue
             if m.get("type") == "key_test":
                 threading.Thread(target=_key_test_push,
