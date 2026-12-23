@@ -9123,6 +9123,12 @@ def _self_check():
                 r = f"FAIL: {e}"
             _na = ("battery nahi hai" in r or "laptop me na" in r or "nahi hai is pc" in r.lower()
                    or "not present" in r.lower())
+            if lbl == "Awaaz (volume)" and r in ("", "None"):
+                try:
+                    import sounddevice as _sdq
+                    _na = _na or not any(d.get("max_output_channels", 0) > 0 for d in _sdq.query_devices())
+                except Exception:
+                    _na = True                       # koi awaaz ka device hi nahi
             if lbl == "Hotspot" and r.startswith("ERR"):
                 _na = _na or "laptop me na" in str(_radio("WiFi"))       # Wi-Fi hi nahi to hotspot bhi nahi
             if _na:

@@ -71,11 +71,12 @@ def plan():
         ("delete_file", {"path": f, "confirm": True}, "gate", r"."),
         # --- screen (read only)
         ("take_screenshot", {}, "run", r"(?i)screenshot|save|png"),
-        ("look_screen", {}, "run", r"."), ("screen_elements", {}, "run", r"."),
+        ("look_screen", {}, "run", r"."),
         ("get_clipboard", {}, "run", r"."),
         # --- apps (open and close Notepad only)
         ("open_app", {"name": "notepad"}, "run", r"(?i)notepad|khol|open"),
         ("focus_window", {"title": "Notepad"}, "run", r"."),
+        ("screen_elements", {}, "run", r"(?i)button|edit|menu"),
         ("close_app", {"name": "notepad"}, "run", r"."),
         ("open_app", {"name": "app that does not exist 123"}, "fail-ok", r"."),
         # --- things that must ask the user first (never run for real)
