@@ -145,7 +145,8 @@ _POST = {
 }
 
 
-_POST.update({"skrin": "screen", "skreen": "screen", "whaatsaaip": "WhatsApp", "vhaatsaaip": "WhatsApp",
+_POST.update({"helo": "hello", "hailo": "hello", "bebee": "baby", "mainne": "maine", "profaail": "profile",
+              "pleez": "please", "thaink": "thank", "skrin": "screen", "skreen": "screen", "whaatsaaip": "WhatsApp", "vhaatsaaip": "WhatsApp",
               "whaatsaip": "WhatsApp", "vaatsaaip": "WhatsApp", "aip": "app", "laip": "lap"})
 
 
@@ -213,6 +214,16 @@ _UR_WORDS = {
     "بہُت": "bohat", "وقت": "waqt", "دن": "din", "رات": "raat", "صبح": "subah", "شام": "shaam",
     "ہوگا": "hoga", "ہوگی": "hogi", "رکھو": "rakho", "دیکھا": "dekha", "سمجھ": "samajh",
 }
+# 2026-12-23: badi lughat (English lafz Urdu likhai me + aam bol-chaal) - margus_roman_lex.py
+try:
+    import margus_roman_lex as _lex
+    for _k, _v in _lex.words().items():
+        if " " not in _k:
+            _UR_WORDS.setdefault(_k, _v)
+    _UR_PHRASES = _lex.phrases()
+except Exception:
+    _UR_PHRASES = []
+
 _UR_CH = {
     "ا": "a", "آ": "aa", "أ": "a", "ب": "b", "پ": "p", "ت": "t", "ٹ": "t", "ث": "s", "ج": "j",
     "چ": "ch", "ح": "h", "خ": "kh", "د": "d", "ڈ": "d", "ذ": "z", "ر": "r", "ڑ": "r", "ز": "z",
@@ -247,6 +258,9 @@ def _ur_word(w):
             out.append("w" if i == 0 or nxt in _UR_VOW else ("o" if i == n - 1 else "o"))
             continue
         if c in "یيى":
+            if i > 0 and nxt == "ں" and i + 2 == n:          # baatein, cheezein, hain
+                out.append("ei")
+                continue
             out.append("y" if i == 0 else ("i" if i == n - 1 else "ee"))
             continue
         if c in "ہه" and i == n - 1 and i > 0:       # aakhri choti he = 'a'
@@ -276,6 +290,10 @@ def to_roman(text):
         return text
     t = romanize(text)
     if _UR_RUN.search(t):
+        t = _UR_DIACRITIC.sub("", t)
+        for _ph, _ro in _UR_PHRASES:                  # "لیپ ٹاپ" -> laptop (lafz-ba-lafz se pehle)
+            if _ph in t:
+                t = re.sub(r"(?<![\u0600-\u06FF])" + re.escape(_ph) + r"(?![\u0600-\u06FF])", _ro, t)
         t = _UR_RUN.sub(lambda m: _ur_word(m.group(0)), t)
         for rx, nm in _NAMES:
             t = rx.sub(nm, t)

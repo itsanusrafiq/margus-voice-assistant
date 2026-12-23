@@ -2173,6 +2173,16 @@ def _persona_rule():
         "speaking style is your own.")
 
 
+def _transcribe_langs():
+    """Chuni hui zabaan pehle - transcription usi zabaan ki likhai/lafz zyada sahi pakarti hai."""
+    try:
+        lg = (BASE / "live-lang.txt").read_text(encoding="utf-8").strip()
+    except Exception:
+        lg = "ur"
+    first = {"en": "en-US", "hi": "hi-IN"}.get(lg, "ur-PK")
+    return [first] + [c for c in ("ur-PK", "hi-IN", "en-US") if c != first]
+
+
 def _lang_rule():
     """Interface se chuni hui zabaan (live-lang.txt). 2026-12-23 (User): "jo zabaan ek dafa chuni jaye wahi
     rahe, aur us me doosri zabaan ke lafz na milein" - ab har zabaan ka saaf, sakht qaida."""
@@ -2739,7 +2749,7 @@ def build_setup(handle):
             # zabaan na batane par chhote jumle German/Italian/Spanish ban jate the
             # ("Hallo", "Ciao", "marca numero"), aur ek asal namoona Punjabi likha gaya.
             # Test: ur-PK pehle = sahi Urdu; teeno likhai margus_roman se Roman ho jati hain.
-            "inputAudioTranscription": {"languageCodes": ["ur-PK", "hi-IN", "en-US"]},
+            "inputAudioTranscription": {"languageCodes": _transcribe_langs()},
             "outputAudioTranscription": {},
             # AGENT 2026-12-05: Gemini ka apna Google Search - har sawal,
             # khabar, rate, "ye kaise hota hai" ka taaza jawab KHUD, User
@@ -4375,8 +4385,10 @@ class _Gate:
     awaaz floor se kai guna tez aur LAGATAAR (2 chunk; Margus bol raha ho
     to 3 chunk) honi chahiye - TV ke dialogue / ek jhatka nahi kholta."""
 
-    HIGH = 900     # kam se kam had (khamosh kamre me)
-    LOW = 420      # gate khula ho to is se neeche = khamoshi
+    # 2026-12-23: 900/420 par dheemi awaaz aur jumle ke aakhri halke lafz kat jate the (User: "lafz upar neeche").
+    # Kamre ka shor (floor) had ko khud upar le jata hai, is liye khamosh kamre me kam had mehfooz hai.
+    HIGH = 550     # kam se kam had (khamosh kamre me)
+    LOW = 300      # gate khula ho to is se neeche = khamoshi
     HOLD = 8       # 8 chunk (~0.8s) khamoshi par gate band (Marhala 2: lafz ka aakhir na kate)
     PRE = 8        # bolne se pehle ke 8 chunk (~0.8s, Marhala 2: naapa hua preroll - pehla lafz na kate)
     FLOOR_X = 2.5        # chup waqt: shor se itne guna tez

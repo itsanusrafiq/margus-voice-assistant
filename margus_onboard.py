@@ -8,8 +8,13 @@ import json
 import time
 from pathlib import Path
 
-VERSION = "3.3.4"
+VERSION = "3.3.5"
 CHANGELOG = {
+    "3.3.5": [
+        "I hear you better: soft words and the quiet end of a sentence are no longer cut off, and what you say shows up correctly in chat (screen, Claude, full screen, WhatsApp and hundreds more words were coming out garbled).",
+        "Fixed tools: asking about big jobs no longer stops for approval, reading the buttons on screen no longer fails, \"voice call\" works for WhatsApp calls, and PCs without a battery get a normal answer.",
+        "An old WhatsApp draft no longer blocks a new message after 3 minutes.",
+    ],
     "3.3.4": [
         "New Margus logo everywhere: the app icon, taskbar, Start menu, shortcuts, the installer and inside the app.",
         "If you open Margus again while I am already running (for example in the small notch), my full window now comes to the front instead of nothing happening.",

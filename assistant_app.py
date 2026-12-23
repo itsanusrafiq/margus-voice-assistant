@@ -5487,6 +5487,8 @@ def _live_tool_exec_raw(name, args):
     try:
         if name == "battery_health":
             bh = _battery_health()
+            if not bh and (psutil is None or psutil.sensors_battery() is None):
+                return _w2_verified("Is PC me battery nahi hai (desktop PC), is liye battery health ka sawal nahi.")
             if not bh:
                 return _w2_fail(
                     "Battery report nahi ban saka - health "
@@ -5516,7 +5518,8 @@ def _live_tool_exec_raw(name, args):
             pct, _, st = (out or "").partition("|")
             pct = pct.strip()
             if not pct:
-                return _w2_fail("Battery ki info nahi mili.", "not-found")
+                # 2026-12-23: desktop PC me battery hoti hi nahi - ye ghalti nahi
+                return _w2_verified("Is PC me battery nahi hai - ye seedha bijli se chalta hai (desktop PC).")
             _chg = {
                 "1": "Charger NAHI laga hua - battery par "
                      "chal raha hai.",
@@ -5724,6 +5727,10 @@ def _live_tool_exec_raw(name, args):
             # 2026-12-09 parakh: pehle se khada (adhoora) draft NAYE hukm par kabhi na bheja jaye.
             # FIX 2026-12-13 (review): pehle _live_whatsapp yahan se PEHLE chalta tha - naya
             # matn purane draft wale khaane me likh deta, phir "kuch NAHI bana" kehta. Ab rukna pehle.
+            # 2026-12-23: 3 minute se purana draft = User aage barh chuka; chhor do (bheja kabhi nahi jata)
+            if WA_PENDING and time.time() - float(WA_PENDING.get("at") or 0) > 180:
+                _diary_add("WHATSAPP: purana draft (" + str(WA_PENDING.get("disp", "")) + ") chhor diya - naya hukm aaya")
+                WA_PENDING.clear()
             if WA_PENDING:
                 return _w2_fail("Pehle se ek purana WhatsApp draft khada hai (" + str(WA_PENDING.get("disp", ""))
                                 + ") - naya message NAHI bana aur kuch NAHI bheja. User se poochho purana "
@@ -5743,6 +5750,9 @@ def _live_tool_exec_raw(name, args):
         if name == "whatsapp_call":
             nm = (args.get("name") or "").strip()
             kind = (args.get("call_type") or "").strip().lower()
+            kind = ("video" if "video" in kind else
+                    "audio" if any(w in kind for w in ("audio", "voice", "awaz", "awaaz", "phone", "normal", "simple"))
+                    else kind)
             if not nm:
                 return _w2_fail("Kis ko call karni hai, naam nahi mila.", "not-found")
             if kind not in ("audio", "video"):
@@ -7632,8 +7642,7 @@ def _live_tool_exec_raw(name, args):
                                  + vols.replace("\n", "; "))
                 if parts:
                     return _w2_ok(". ".join(parts) + ".")
-                return (_w2_fail("Is waqt koi USB device nahi "
-                        "mila.", "not-found"))
+                return _w2_verified("Is waqt koi USB device laga hua nahi hai.")   # 2026-12-23: jawab hai, ghalti nahi
             except Exception as e:
                 return _w2_fail(f"USB info me masla: {e}", "exception")
         if name == "disk_cleanup":
@@ -9093,7 +9102,7 @@ def _self_check():
     ]
     for mod in ("margus_danger", "margus_shell", "margus_briefing"):
         checks.append((f"Module {mod}", lambda m=mod: "ok" if _load_sibling(m) is not None else "FAIL: load nahi hua"))
-    good, bad = [], []
+    good, bad, na = [], [], []
     with _cf.ThreadPoolExecutor(max_workers=8) as ex:
         futs = {ex.submit(fn): lbl for lbl, fn in checks}
         for f in futs:
@@ -9102,7 +9111,11 @@ def _self_check():
                 r = str(f.result(timeout=45))
             except Exception as e:
                 r = f"FAIL: {e}"
-            if (not r or "FAIL" in r or r.startswith("ERR") or r == "None"):
+            _na = ("battery nahi hai" in r or "laptop me na" in r or "nahi hai is pc" in r.lower()
+                   or "not present" in r.lower())
+            if _na:
+                na.append(lbl)
+            elif (not r or "FAIL" in r or r.startswith("ERR") or r == "None"):
                 bad.append(f"{lbl} ({r[:80]})")
             else:
                 good.append(lbl)
@@ -9111,7 +9124,8 @@ def _self_check():
             x.unlink()
     except Exception:
         pass
-    head = f"Self-check: {len(good)}/{len(good) + len(bad)} theek."
+    head = f"Self-check: {len(good)}/{len(good) + len(bad)} theek." + (
+        f" (Is PC me nahi hain, is liye nahi gine: {', '.join(na)}.)" if na else "")
     if bad:
         return _w2_fail(head + " Masla: " + "; ".join(bad), "partial")
     return _w2_verified(head + " Sab hisse kaam kar rahe hain: " + ", ".join(good) + ".")
@@ -10475,7 +10489,7 @@ def _wa_file(name_raw, path_raw, caption="", send=False):
         _paste_via_clipboard(caption)
         time.sleep(0.4)
     WA_PENDING.clear()
-    WA_PENDING.update({"disp": disp, "phone": phone, "kind": "file", "file": src.name})
+    WA_PENDING.update({"disp": disp, "phone": phone, "kind": "file", "file": src.name, "at": time.time()})
     if send and _send_authorized():
         return _wa_file_send(disp)
     shot = _take_screenshot("wafile")
@@ -10558,7 +10572,7 @@ def _live_whatsapp(name_raw, message):
             break
         time.sleep(1)
     WA_PENDING.clear()
-    WA_PENDING.update({"disp": disp, "phone": phone})
+    WA_PENDING.update({"disp": disp, "phone": phone, "at": time.time()})
     if not _seen:
         # Review 2026-12-14: pehle yahan bhi "message likha tayyar hai" kaha jata tha - halanke
         # WhatsApp abhi load ho rahi thi / message box nazar hi nahi aaya. Ab sach batao.
@@ -10972,8 +10986,28 @@ def _write_res(rid, result):
         pass
 
 
+_COM_TLS = threading.local()
+
+
+def _com_ready():
+    """2026-12-23 BUG: tool alag threads me chalte hain; UI Automation (screen ke buttons parhna, click,
+    WhatsApp box) ko har thread me COM chahiye - warna 'CoInitialize has not been called'."""
+    if getattr(_COM_TLS, "ok", False):
+        return
+    try:
+        import comtypes
+        comtypes.CoInitializeEx(comtypes.COINIT_APARTMENTTHREADED)
+    except Exception:
+        try:
+            ctypes.windll.ole32.CoInitialize(None)
+        except Exception:
+            pass
+    _COM_TLS.ok = True
+
+
 def _finish_work(work, rid, name, args, t0, source="live"):
     """Claimed req chalao, res likho, seen-store done karo."""
+    _com_ready()
     _pool_log(+1, f"claim={name} id={rid}")
     try:
         result = _run_tool_guarded(name, args, source=source)

@@ -29,7 +29,7 @@ _FAST = {
     "volume", "volume_control", "media_key", "mic_mute",
     "recall_memory", "remember_fact", "forget_memory", "battery_health", "set_character",
     "ui_mode", "show_card", "stop_listening",
-    "cancel_whatsapp_send", "pc_info", "usb_info",
+    "cancel_whatsapp_send", "pc_info",
     "network_info", "list_folder", "list_windows",
     "list_running_apps", "list_browser_profiles",
     "screen_timeout", "set_brightness", "power_plan",

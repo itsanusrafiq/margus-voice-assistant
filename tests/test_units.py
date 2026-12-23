@@ -129,5 +129,15 @@ for lg, must in (("en", "ENGLISH"), ("hi", "HINDI"), ("ur", "URDU")):
 check("kripya" in L._lang_rule() and "Hindi/Sanskrit".upper() in L._lang_rule().upper(), "voice: Urdu rule bans Hindi words")
 check("Always reply in the language" in L.SYSTEM and "If he speaks English" not in L.SYSTEM, "voice: main prompt follows the chosen language")
 
+# ---------------------------------------------------------------- romanizer (what the user said, in chat)
+import margus_roman as MR  # noqa: E402
+
+for ur, want in (("اسکرین پہ چیک کر کے بتا", "screen pe check kar ke bata"), ("رائٹ سائیڈ پہ کیا نظر ا رہا ہے؟", "right side"),
+                 ("مائک بند کر۔", "mic band kar."), ("کلاؤڈ کارڈ", "Claude card"), ("لیپ ٹاپ", "laptop"),
+                 ("واٹس ایپ پر میسج بھیجو", "WhatsApp par message bhejo"), ("باتیں", "baatein"), ("کی", "ki"),
+                 ("انادیہ فل سکرین پہ آؤ", "Anadia full screen pe aao"), ("मैंने कहा हेलो", "maine kaha hello")):
+    got = MR.to_roman(ur)
+    check(want.lower() in got.lower(), f"roman: {ur} -> {got}")
+
 print(f"\n{'ALL PASSED' if not FAILS else str(len(FAILS)) + ' FAILED: ' + '; '.join(FAILS)}")
 sys.exit(1 if FAILS else 0)

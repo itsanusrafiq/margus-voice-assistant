@@ -64,6 +64,8 @@ SAFE_TOOLS = {
     "create_folder", "copy_file", "write_text_file", "zip_folder",
     "unzip_file", "download_file", "print_file", "save_skill",
     "set_clipboard", "remember_fact", "set_reminder", "save_contact",
+    # 2026-12-23: bare kaam (Jobs) - apni hifazat (kharch ki hadd, bhejne/kharidne se pehle sawal) brain3 me hai
+    "start_job", "job_status", "job_answer", "stop_job",
     "calendar_create", "email_compose", "set_character", "ui_mode",
     "show_card", "google_connect",
     # WhatsApp TAYYAR karna (chat kholo + text likho, bhejo MAT):
