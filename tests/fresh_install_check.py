@@ -98,6 +98,7 @@ def main():
             return 1
         check("Margus" in html, "interface looks like Margus")
         check('id="vDead"' not in html and "deadRender" not in html, "removed Deadlines screen is gone")
+        check("__MARGUS_LITE__" not in html and "__MARGUS_TOKEN__" not in html, "page placeholders are filled in")
         check(proc.poll() is None, "Margus.exe is still running after start")
 
         # 4. token + security

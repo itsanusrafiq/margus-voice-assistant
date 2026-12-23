@@ -8,8 +8,13 @@ import json
 import time
 from pathlib import Path
 
-VERSION = "3.3.0"
+VERSION = "3.3.1"
 CHANGELOG = {
+    "3.3.1": [
+        "Lighter and faster: I now use much less memory and CPU, and nothing heavy runs when my window is hidden.",
+        "New Light mode for slower PCs (Settings > Look). It turns on by itself on PCs with 8 GB of memory or less.",
+        "Fixed: asking me to close File Explorer could make the Windows taskbar disappear. Now only the folder windows close.",
+    ],
     "3.3.0": [
         "Margus is now public and free: Margus - Voice Assistant & AI Agent.",
         "First start now helps you add your own free Gemini key, in English.",

@@ -3,7 +3,15 @@
 <head>
 <meta charset="utf-8">
 <title>MARGUS</title>
+<script>
+/* 2026-12-23 Light mode: kamzor PC par (ya Settings se) 3D, blur aur chamak band. App page dete waqt __MARGUS_LITE__ bharti hai. */
+window.MG_LITE = ('__MARGUS_LITE__' === 'true');
+if (window.MG_LITE) document.documentElement.classList.add('lite');
+</script>
 <style>
+html.lite *,html.lite *::before,html.lite *::after{backdrop-filter:none!important;-webkit-backdrop-filter:none!important}
+html.lite .grain,html.lite .amb,html.lite #mgDust{display:none!important}
+html.lite .glass{background:rgba(22,20,34,.94)!important}
 /* ===== MARGUS - Glass UI (2026-12-08) =====
    Anadia = assistant (talks). Margus = worker (does the jobs).
    English interface. Same server messages as the Command Deck UI. */
@@ -943,7 +951,9 @@ function loop(now){
  if(document.hidden||document.body.classList.contains('mini')||!$('vHome').classList.contains('on'))return;
  // 2026-12-13 halka: 3D chal raha ho to bara 2D chhupa hai - sirf Margus card ka chhota icon, 10 fps
  const d3=document.body.classList.contains('mg3d');
- if(now-last<(d3?100:33))return;last=now;
+ // 2026-12-23 halka: khamoshi me kam frames; Light mode me aur kam
+ const lite=document.documentElement.classList.contains('lite'),idle=cur==='idle';
+ if(now-last<(d3?100:lite?(idle?150:66):(idle?50:33)))return;last=now;
  if(now>vt){vt=now+80+Math.random()*150;voice=Math.random()}
  const fresh=window.LVAT&&now-window.LVAT<250;
  const target=fresh?window.LV:((cur==='speak'||cur==='listen')?voice*.8:0);
@@ -1755,6 +1765,12 @@ connect();
 <script>
 /* Public build (2026-12-23): hide sections whose helper programs are not installed, and say clearly when the voice key is missing. */
 addEventListener('DOMContentLoaded', function () {
+  /* 2026-12-23 halka: backend ko batao window nazar aa rahi hai ya nahi (chhupi/notch me hisaab band) */
+  var lastVis = null;
+  function sendVis() { var v = !document.hidden && !document.body.classList.contains('mini'); if (v !== lastVis && window.mgSend && window.mgSend({ type: 'vis', on: v })) lastVis = v; }
+  document.addEventListener('visibilitychange', sendVis);
+  new MutationObserver(sendVis).observe(document.body, { attributes: true, attributeFilter: ['class'] });
+  setInterval(function () { if (lastVis === null) sendVis(); }, 3000);
   var prev = window.mgOnMsg;
   window.mgOnMsg = function (m) {
     try {
@@ -1917,7 +1933,8 @@ addEventListener('DOMContentLoaded', function () {
     row('Secret guard', 'OTPs, PINs, passwords, card numbers, CNIC and IBAN are hidden before anything is written to memory, logs or the diary. Always on.', '<span class="mgNote ok">On</span>', 'otp pin password card') +
     row('Key lock', '<span id="sLockSt">Checking…</span>', '<button type="button" class="mgB warn" id="sUnplain" hidden>Remove plain copy</button>', 'dpapi key') +
     row('Memory backups', '<span id="sBkSt">Checking…</span>', '<button type="button" class="mgB" id="sBk">Back up now</button>', 'backup restore');
-  H.look = row('Notch fades when idle', 'In notch mode, after 6 quiet seconds, the notch dissolves into Anadia-colored stars. Moving the mouse brings it back.', sw('sFade'), 'stars dust animation');
+  H.look = row('Light mode', 'For slower PCs: turns off the 3D character, blur and sparkle so Margus uses less memory and power. Auto turns it on by itself on PCs with 8 GB of memory or less, or 4 cores or fewer.', sg('sLite', [['auto', 'Auto'], ['on', 'On'], ['off', 'Off']]), 'lite light slow fast performance memory ram cpu battery weak') + '<div class="mgNote" id="sLiteN"></div>' +
+    row('Notch fades when idle', 'In notch mode, after 6 quiet seconds, the notch dissolves into Anadia-colored stars. Moving the mouse brings it back.', sw('sFade'), 'stars dust animation');
   H.upd = row('Margus version', '<span id="uSt">Checking…</span>', '<button type="button" class="mgB" id="uCheck">Check now</button>', 'version update') +
     '<div id="uNew" class="mgNote" style="margin:-4px 0 8px"></div>' +
     row('Install the update', 'Margus closes for a few seconds, swaps only the changed files, checks every one of them, and opens again. If anything goes wrong it puts the old files back.', '<button type="button" class="mgB pri" id="uGo" disabled>Restart and update</button>', 'install restart') +
@@ -1947,8 +1964,19 @@ addEventListener('DOMContentLoaded', function () {
     var ch = {}; ch[key] = val; S({ type: 'prefs_set', changes: ch }); P[key] = val; window.MG_PREFS = P; paint();
     saved(label, function () { var c2 = {}; c2[key] = old; S({ type: 'prefs_set', changes: c2 }); P[key] = old; paint(); saved('Change undone'); });
   }
+  function applyLite(on) {
+    document.documentElement.classList.toggle('lite', !!on); window.MG_LITE = !!on;
+    try { dispatchEvent(new CustomEvent('mglite', { detail: !!on })); } catch (e) {}
+  }
+  document.addEventListener('click', function (e) {
+    var b = e.target.closest && e.target.closest('#sLite button'); if (!b) return;
+    var v = b.dataset.v, eff = v === 'on' ? true : v === 'off' ? false : !!P.weak_pc;
+    var old = P.lite_mode || 'auto'; S({ type: 'prefs_set', changes: { lite_mode: v } }); P.lite_mode = v; P.lite_effective = eff; applyLite(eff); paint();
+    saved('Light mode: ' + v, function () { S({ type: 'prefs_set', changes: { lite_mode: old } }); P.lite_mode = old; P.lite_effective = old === 'on' ? true : old === 'off' ? false : !!P.weak_pc; applyLite(P.lite_effective); paint(); saved('Change undone'); });
+  });
   function paint() {
     setSg('sChar', CH); setSg('sStyle', P.style); setSg('sListen', P.listen); setSw('sQuiet', P.quiet_gate); setSw('sHot', P.mic_hotkey);
+    setSg('sLite', P.lite_mode || 'auto'); if ($('sLiteN')) $('sLiteN').textContent = P.lite_effective ? 'Light mode is on for this PC.' : 'Light mode is off for this PC.';
     setSw('sFirst', P.speak_first); setSw('sNat', P.natural_talk !== false); setSw('sFade', P.notch_fade !== false); setSg('sModel', P.live_model === '2.5' ? '2.5' : 'auto');
     if (P.quiet_from && document.activeElement !== $('sQf')) $('sQf').value = P.quiet_from;
     if (P.quiet_to && document.activeElement !== $('sQt')) $('sQt').value = P.quiet_to;
@@ -2073,7 +2101,7 @@ addEventListener('DOMContentLoaded', function () {
   // ---------- backend ke jawab ----------
   window.mgOnMsg = function (m) {
     switch (m.type) {
-      case 'prefs': P = m; delete P.type; window.MG_PREFS = P; paint(); break;
+      case 'prefs': P = m; delete P.type; window.MG_PREFS = P; if (typeof P.lite_effective === 'boolean' && P.lite_effective !== !!window.MG_LITE) applyLite(P.lite_effective); paint(); break;
       case 'startup': if (!m.error) { SU = { voice: m.voice, with_windows: !!m.with_windows }; paint(); } else saved('Could not change: ' + m.error); break;
       case 'live_state': LIVE_ON = !!m.active; paint(); break;
       case 'character': CH = m.name === 'Margus' ? 'Margus' : 'Anadia'; paint(); break;
@@ -2682,6 +2710,19 @@ const LOOKS = { rose: 'Rose', lavender: 'Lavender', sky: 'Sky' };
 const DEF = { on: true, look: 'auto', place: 'stage', size: 'm' };
 let C = Object.assign({}, DEF);
 try { Object.assign(C, JSON.parse(localStorage.getItem(KEY) || '{}')); } catch (e) {}
+// 2026-12-23 Light mode: 3D band rehta hai jab tak user khud on na kare (C.userOn)
+// Light mode jo band kare (liteOff), wahi Light mode hatne par wapas khole; user ki apni pasand (userOn) sab se upar.
+if (!C.userOn) {
+  if (window.MG_LITE && C.on) { C.on = false; C.liteOff = true; }
+  else if (!window.MG_LITE && C.liteOff) { C.on = true; C.liteOff = false; }
+}
+addEventListener('mglite', e => {
+  if (C.userOn) return;
+  if (e.detail && C.on) { C.on = false; C.liteOff = true; }
+  else if (!e.detail && C.liteOff) { C.on = true; C.liteOff = false; }
+  else return;
+  saveC(); if (window.mg3dPaint) window.mg3dPaint(); sync();
+});
 if (!['stage', 'corner', 'center'].includes(C.place)) C.place = 'stage';
 delete C.margus;
 const saveC = () => { try { localStorage.setItem(KEY, JSON.stringify(C)); } catch (e) {} };
@@ -2996,7 +3037,7 @@ function loop(now) {
   if (!vis || !char) { clock.getDelta(); return; }
   const s = document.body.dataset.s || 'idle';
   // 2026-12-13 halka: khali = 20 fps, bolna/harkat = 30, Margus peeche (focus nahi) = 8, kam battery = 10
-  const busy = s !== 'idle' || !!char.st.a, gap = !document.hasFocus() && s === 'idle' ? 125 : lowBatt ? 100 : busy ? 33 : 50;
+  const busy = s !== 'idle' || !!char.st.a, gap = !document.hasFocus() && s === 'idle' ? 125 : lowBatt ? 100 : busy ? 33 : 66;
   if (now - last < gap) return; last = now;
   const dt = Math.min(clock.getDelta(), 0.1); clockT += dt;
   if (now > vt) { vt = now + 80 + Math.random() * 150; voice = Math.random(); }
@@ -3044,7 +3085,8 @@ function settingsRows() {
     sw('m3On', C.on); sw('m3On2', C.on); so('m3Look', LOOKS[C.look] ? C.look : 'auto'); so('m3Place', C.place); so('m3Size', C.size);
     ['m3Look', 'm3Place', 'm3Size', 'm3Wave'].forEach(id => { const r = $(id) && $(id).closest('.mgR'); if (r) r.style.opacity = C.on ? '' : '.45'; });
   };
-  const ch = (k, v) => { C[k] = v; saveC(); paint(); sync(); };
+  window.mg3dPaint = paint;
+  const ch = (k, v) => { C[k] = v; if (k === 'on') { C.userOn = true; C.liteOff = false; } saveC(); paint(); sync(); };
   $('m3On').onclick = () => ch('on', !C.on); if ($('m3On2')) $('m3On2').onclick = () => ch('on', !C.on);
   [['m3Look', 'look'], ['m3Place', 'place'], ['m3Size', 'size']].forEach(([id, k]) => $(id).addEventListener('click', e => { const b = e.target.closest('button'); if (b) ch(k, b.dataset.v); }));
   $('m3Wave').onclick = () => { if (!C.on) ch('on', true); setTimeout(() => act(char, 'wave'), 300); };

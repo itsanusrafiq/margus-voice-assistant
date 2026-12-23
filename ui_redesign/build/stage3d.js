@@ -23,6 +23,19 @@ const LOOKS = { rose: 'Rose', lavender: 'Lavender', sky: 'Sky' };
 const DEF = { on: true, look: 'auto', place: 'stage', size: 'm' };
 let C = Object.assign({}, DEF);
 try { Object.assign(C, JSON.parse(localStorage.getItem(KEY) || '{}')); } catch (e) {}
+// 2026-12-23 Light mode: 3D band rehta hai jab tak user khud on na kare (C.userOn)
+// Light mode jo band kare (liteOff), wahi Light mode hatne par wapas khole; user ki apni pasand (userOn) sab se upar.
+if (!C.userOn) {
+  if (window.MG_LITE && C.on) { C.on = false; C.liteOff = true; }
+  else if (!window.MG_LITE && C.liteOff) { C.on = true; C.liteOff = false; }
+}
+addEventListener('mglite', e => {
+  if (C.userOn) return;
+  if (e.detail && C.on) { C.on = false; C.liteOff = true; }
+  else if (!e.detail && C.liteOff) { C.on = true; C.liteOff = false; }
+  else return;
+  saveC(); if (window.mg3dPaint) window.mg3dPaint(); sync();
+});
 if (!['stage', 'corner', 'center'].includes(C.place)) C.place = 'stage';
 delete C.margus;
 const saveC = () => { try { localStorage.setItem(KEY, JSON.stringify(C)); } catch (e) {} };
@@ -337,7 +350,7 @@ function loop(now) {
   if (!vis || !char) { clock.getDelta(); return; }
   const s = document.body.dataset.s || 'idle';
   // 2026-12-13 halka: khali = 20 fps, bolna/harkat = 30, Margus peeche (focus nahi) = 8, kam battery = 10
-  const busy = s !== 'idle' || !!char.st.a, gap = !document.hasFocus() && s === 'idle' ? 125 : lowBatt ? 100 : busy ? 33 : 50;
+  const busy = s !== 'idle' || !!char.st.a, gap = !document.hasFocus() && s === 'idle' ? 125 : lowBatt ? 100 : busy ? 33 : 66;
   if (now - last < gap) return; last = now;
   const dt = Math.min(clock.getDelta(), 0.1); clockT += dt;
   if (now > vt) { vt = now + 80 + Math.random() * 150; voice = Math.random(); }
@@ -385,7 +398,8 @@ function settingsRows() {
     sw('m3On', C.on); sw('m3On2', C.on); so('m3Look', LOOKS[C.look] ? C.look : 'auto'); so('m3Place', C.place); so('m3Size', C.size);
     ['m3Look', 'm3Place', 'm3Size', 'm3Wave'].forEach(id => { const r = $(id) && $(id).closest('.mgR'); if (r) r.style.opacity = C.on ? '' : '.45'; });
   };
-  const ch = (k, v) => { C[k] = v; saveC(); paint(); sync(); };
+  window.mg3dPaint = paint;
+  const ch = (k, v) => { C[k] = v; if (k === 'on') { C.userOn = true; C.liteOff = false; } saveC(); paint(); sync(); };
   $('m3On').onclick = () => ch('on', !C.on); if ($('m3On2')) $('m3On2').onclick = () => ch('on', !C.on);
   [['m3Look', 'look'], ['m3Place', 'place'], ['m3Size', 'size']].forEach(([id, k]) => $(id).addEventListener('click', e => { const b = e.target.closest('button'); if (b) ch(k, b.dataset.v); }));
   $('m3Wave').onclick = () => { if (!C.on) ch('on', true); setTimeout(() => act(char, 'wave'), 300); };

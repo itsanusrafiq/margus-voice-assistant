@@ -3,7 +3,15 @@
 <head>
 <meta charset="utf-8">
 <title>MARGUS</title>
+<script>
+/* 2026-12-23 Light mode: kamzor PC par (ya Settings se) 3D, blur aur chamak band. App page dete waqt __MARGUS_LITE__ bharti hai. */
+window.MG_LITE = ('__MARGUS_LITE__' === 'true');
+if (window.MG_LITE) document.documentElement.classList.add('lite');
+</script>
 <style>
+html.lite *,html.lite *::before,html.lite *::after{backdrop-filter:none!important;-webkit-backdrop-filter:none!important}
+html.lite .grain,html.lite .amb,html.lite #mgDust{display:none!important}
+html.lite .glass{background:rgba(22,20,34,.94)!important}
 /* ===== MARGUS - Glass UI (2026-12-08) =====
    Anadia = assistant (talks). Margus = worker (does the jobs).
    English interface. Same server messages as the Command Deck UI. */

@@ -247,6 +247,12 @@
 <script>
 /* Public build (2026-12-23): hide sections whose helper programs are not installed, and say clearly when the voice key is missing. */
 addEventListener('DOMContentLoaded', function () {
+  /* 2026-12-23 halka: backend ko batao window nazar aa rahi hai ya nahi (chhupi/notch me hisaab band) */
+  var lastVis = null;
+  function sendVis() { var v = !document.hidden && !document.body.classList.contains('mini'); if (v !== lastVis && window.mgSend && window.mgSend({ type: 'vis', on: v })) lastVis = v; }
+  document.addEventListener('visibilitychange', sendVis);
+  new MutationObserver(sendVis).observe(document.body, { attributes: true, attributeFilter: ['class'] });
+  setInterval(function () { if (lastVis === null) sendVis(); }, 3000);
   var prev = window.mgOnMsg;
   window.mgOnMsg = function (m) {
     try {

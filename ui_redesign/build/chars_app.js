@@ -383,7 +383,9 @@ function loop(now){
  if(document.hidden||document.body.classList.contains('mini')||!$('vHome').classList.contains('on'))return;
  // 2026-12-13 halka: 3D chal raha ho to bara 2D chhupa hai - sirf Margus card ka chhota icon, 10 fps
  const d3=document.body.classList.contains('mg3d');
- if(now-last<(d3?100:33))return;last=now;
+ // 2026-12-23 halka: khamoshi me kam frames; Light mode me aur kam
+ const lite=document.documentElement.classList.contains('lite'),idle=cur==='idle';
+ if(now-last<(d3?100:lite?(idle?150:66):(idle?50:33)))return;last=now;
  if(now>vt){vt=now+80+Math.random()*150;voice=Math.random()}
  const fresh=window.LVAT&&now-window.LVAT<250;
  const target=fresh?window.LV:((cur==='speak'||cur==='listen')?voice*.8:0);

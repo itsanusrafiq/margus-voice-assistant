@@ -86,6 +86,11 @@ try:
 except Exception:
     psutil = None
 
+# 2026-12-23 HALKA: numpy ka OpenBLAS har process me ~225 MB reserve karta tha (har core ka ek thread).
+# Margus ke chhote audio hisaab ko ek thread kaafi hai. numpy import se PEHLE lagana zaroori hai.
+import os as _os_blas
+for _v in ("OPENBLAS_NUM_THREADS", "OMP_NUM_THREADS", "MKL_NUM_THREADS", "NUMEXPR_NUM_THREADS"):
+    _os_blas.environ.setdefault(_v, "1")
 import numpy as np
 
 if getattr(sys, "frozen", False):
@@ -1301,6 +1306,11 @@ async def _ui_ws_handler(ws):
                                              + pm.style_line(BASE) + " Is par kuch mat kaho, bas aise hi baat karo.")
                         _pv = pm.get(BASE)
                         _pv["live_model"] = "2.5" if (BASE / "shared" / "live-model.txt").exists() else "auto"
+                        _pv["lite_effective"] = _lite_now()
+                        try:
+                            _pv["weak_pc"] = bool(pm.weak_pc())
+                        except Exception:
+                            _pv["weak_pc"] = False
                         ui_push({"type": "prefs", **_pv})
                         ui_push({"type": "camera_state", "on": not CAM_OFF_FILE.exists()})
                     elif t == "audio_list":
@@ -1395,6 +1405,9 @@ async def _ui_ws_handler(ws):
                     ui_push(_settings_payload())
                 except Exception:
                     pass
+                continue
+            if m.get("type") == "vis":
+                _UI_VISIBLE[0] = bool(m.get("on", True))
                 continue
             if m.get("type") == "open_link":
                 _u = str(m.get("url") or "")
@@ -1638,7 +1651,7 @@ def _gpu_info():
     """NVIDIA GPU usage + temperature (nvidia-smi se).
     Is laptop par alag GPU nahi - None (page par --)."""
     now = time.time()
-    if now - _GPU_CACHE["at"] < 20:
+    if _GPU_CACHE.get("none") or now - _GPU_CACHE["at"] < 20:
         return _GPU_CACHE["val"]
     _GPU_CACHE["at"] = now
     val = None
@@ -1653,6 +1666,9 @@ def _gpu_info():
         if len(parts) >= 2:
             val = {"pct": int(float(parts[0])),
                    "temp": int(float(parts[1]))}
+    except FileNotFoundError:
+        _GPU_CACHE["none"] = True          # nvidia-smi hai hi nahi - dobara mat dhoondo
+        val = None
     except Exception:
         val = None
     _GPU_CACHE["val"] = val
@@ -1779,9 +1795,11 @@ def _ui_threads():
 
         while True:
             try:
-                if UI_CLIENTS:
+                # 2026-12-23 HALKA: window chhupi / notch me ho to hisaab nahi (pehle ye thread akela
+                # ek core ka ~25% khata tha: har 5 s PC ke saare processes ginna).
+                if UI_CLIENTS and _UI_VISIBLE[0]:
                     now = time.time()
-                    if now - cache["top_at"] >= 5:
+                    if now - cache["top_at"] >= 30:
                         cache["top"] = _top_process()
                         cache["top_at"] = now
                     if now - cache["counts_at"] >= 60:
@@ -1810,7 +1828,7 @@ def _ui_threads():
                     })
             except Exception:
                 pass
-            time.sleep(4)   # halka plan: stats har ~5 sec (pehle ~2)
+            time.sleep(4 if _UI_VISIBLE[0] else 2)   # dikhe to ~5 s; chhupi ho to sirf jaag kar dekho
     threading.Thread(target=_stats, daemon=True).start()
     def _http_run():
         try:
@@ -1837,6 +1855,7 @@ def _ui_threads():
                     try:
                         body = page_path.read_text(
                             encoding="utf-8").replace(
+                            "__MARGUS_LITE__", "true" if _lite_now() else "false").replace(
                             "__MARGUS_TOKEN__",
                             SESSION_TOKEN).encode("utf-8")
                     except Exception:
@@ -3127,7 +3146,39 @@ def _open_url_ctx(url, browser=None, profile=None):
     return ok, where
 
 
+_EXPLORER_NAMES = ("explorer", "file explorer", "files", "this pc", "my computer", "file manager",
+                   "windows explorer", "explorer.exe")
+
+
+def _close_explorer_windows():
+    """Sirf File Explorer ki FOLDER windows band karo (WM_CLOSE). explorer.exe ko kabhi kill nahi -
+    wahi Windows ki taskbar aur desktop bhi chalata hai."""
+    from ctypes import wintypes
+    u = ctypes.windll.user32
+    found = []
+    proc = ctypes.WINFUNCTYPE(wintypes.BOOL, wintypes.HWND, wintypes.LPARAM)
+
+    def _cb(h, _l):
+        try:
+            buf = ctypes.create_unicode_buffer(64)
+            u.GetClassNameW(h, buf, 64)
+            if buf.value in ("CabinetWClass", "ExploreWClass") and u.IsWindowVisible(h):
+                found.append(h)
+        except Exception:
+            pass
+        return True
+    u.EnumWindows(proc(_cb), 0)
+    for h in found:
+        u.PostMessageW(h, 0x0010, 0, 0)          # WM_CLOSE
+    return len(found)
+
+
 def do_close_app(target):
+    # 2026-12-23 BUG FIX: "explorer band karo" par pehle taskkill /IM explorer.exe /F chalta tha -
+    # poori taskbar aur desktop gayab ho jate the. Ab sirf folder windows band hoti hain.
+    if str(target or "").strip().lower() in _EXPLORER_NAMES:
+        _close_explorer_windows()
+        return True
     safe = re.sub(r"[^a-zA-Z0-9 ]", "", target)
     if safe:
         ps_run(f"Get-Process | Where-Object {{$_.MainWindowTitle -like '*{safe}*'}} | "
@@ -8367,6 +8418,11 @@ def _live_tool_exec_raw(name, args):
                         "apne hisse hain. (Interface ab apni alag "
                         "software window me hai, Chrome band karna "
                         "ab mehfooz hai.)", "error"))
+            if nm in _EXPLORER_NAMES:
+                n = _close_explorer_windows()
+                time.sleep(0.8)
+                return (_w2_verified(f"File Explorer ki {n} window band kar di (taskbar ko nahi chheda).") if n
+                        else _w2_ok("File Explorer ki koi folder window khuli nahi thi."))
             key = nm if nm in APPS else (find_app(nm) or nm)
             do_close_app(key)
             if _wait_window(key.split()[0].lower(), secs=4, gone=True):
@@ -8881,7 +8937,7 @@ def _self_check():
         ("Awaaz (volume)", lambda: f"{_master_volume()}"),
         ("Screen dekhna", lambda: "ok" if _take_screenshot("selfcheck") else "FAIL"),
         ("Laptop map", lambda: _laptop_answer("apps")),
-        ("Hermes agent", lambda: "ok" if _hermes_up() else "FAIL: gateway band"),
+        ("Hermes agent", lambda: "ok" if _hermes_up() else ("ok (kaam par chalta hai)" if (_hermes_home() / "bin" / "hermes.exe").exists() else "ok (install nahi)")),
     ]
     for mod in ("margus_danger", "margus_shell", "margus_briefing"):
         checks.append((f"Module {mod}", lambda m=mod: "ok" if _load_sibling(m) is not None else "FAIL: load nahi hua"))
@@ -9727,10 +9783,28 @@ def _hermes_up(timeout=2):
         return False
 
 
+_HERMES_USED = [0.0]
+
+
+def _hermes_idle_stopper():
+    """Jo gateway Margus ne chalaya tha, 15 minute bina kaam ke ho to band (RAM wapas)."""
+    while True:
+        time.sleep(60)
+        try:
+            p = HERMES_GW.get("proc")
+            if p is not None and p.poll() is None and time.time() - _HERMES_USED[0] > 900:
+                p.terminate()
+                HERMES_GW["proc"] = None
+                print("HERMES: 15 minute khali - gateway band (RAM bachao)")
+        except Exception:
+            pass
+
+
 def _hermes_gateway_ensure(wait=40):
-    """HERMES ALWAYS-ON 2026-12-01: Hermes ka gateway (API server, port 8642)
-    peeche chalu rakho - har kaam par 20-25s ka cold start khatam. Settings
-    margus-hermes/.env me hain (API_SERVER_*). True = tayyar."""
+    """Hermes ka gateway (API server, port 8642) chalu karo jab kaam ho. 2026-12-23: ab boot par
+    nahi, pehle kaam par; 15 minute khali rehne par _hermes_idle_stopper band kar deta hai.
+    Settings margus-hermes/.env me hain (API_SERVER_*). True = tayyar."""
+    _HERMES_USED[0] = time.time()
     if _hermes_up():
         return True
     home = _hermes_home()
@@ -10997,7 +11071,7 @@ def _live_tool_server():
                 _sweep_progress()
         except Exception:
             pass
-        time.sleep(0.3)
+        time.sleep(0.3 if LIVE.get("active") else 1.0)   # 2026-12-23: awaaz band ho to kam jaago
 
 # ============ ROMANIZER (chat box Roman me) ============
 # User ka qayda: insan ke parhne wali har cheez ROMAN script me.
@@ -11608,8 +11682,16 @@ def _live_boot():
 _LIVE_ALLOWED = [False]   # 2026-12-10 MARGUS SHURUAT: is run me User ne Start dabaya?
 
 
+_UI_VISIBLE = [True]   # page batata hai: window nazar aa rahi hai (chhupi/minimize/notch = False)
 _OPEN_LINKS = {"https://aistudio.google.com/apikey", "https://console.anthropic.com/settings/keys",
                "https://github.com/itsanusrafiq/margus-voice-assistant/releases/latest"}
+
+
+def _lite_now():
+    try:
+        return bool(_load_sibling("margus_prefs").lite_effective(BASE))
+    except Exception:
+        return False
 
 
 def _features():
@@ -12731,7 +12813,9 @@ def _ui_supervisor():
       gola khud ba khud top-center wapas chala jata
       tha (User ne kisi web app ke kaam ke doran dekha)."""
     time.sleep(20)
+    _tick = 0
     while True:
+        _tick += 1
         try:
             if USER_QUIT_FILE.exists():
                 print("UI supervisor: user ne band kiya "
@@ -12749,11 +12833,13 @@ def _ui_supervisor():
                 _open_orb()
                 proc = _UI_PROC
             if proc is not None:
-                _rss = _proc_tree_rss(proc.pid)
+                # 2026-12-23 HALKA: poore process tree ki RAM ginna mehnga hai - 10 s me ek dafa
+                _rss = _proc_tree_rss(proc.pid) if _tick % 5 == 0 else 0
                 # 2026-12-06: live browser tab ki RAM upar-neeche hoti hai (GC) -
                 # sirf lagataar ~30s tak 2.2GB se upar ho tab dobara kholo
-                _UI_RAM_HI[0] = _UI_RAM_HI[0] + 1 if _rss > 2200 * 1024 else 0
-                if _UI_RAM_HI[0] >= 15 and \
+                if _tick % 5 == 0:
+                    _UI_RAM_HI[0] = _UI_RAM_HI[0] + 1 if _rss > 2200 * 1024 else 0
+                if _UI_RAM_HI[0] >= 3 and \
                         time.time() - _UI_LAST_LAUNCH[0] > 75 \
                         and _UI_RELAUNCHES[0] < 5:
                     _UI_RAM_HI[0] = 0
@@ -12808,7 +12894,7 @@ def _ui_supervisor():
                         time.sleep(2)
                         _open_orb()
             _lp2 = LIVE.get("proc")
-            if _lp2 is not None and _lp2.poll() is None:
+            if _tick % 5 == 0 and _lp2 is not None and _lp2.poll() is None:
                 _lrss = _proc_tree_rss(_lp2.pid)
                 if _lrss > 1500 * 1024:
                     print("UI supervisor: Live RAM "
@@ -13067,8 +13153,9 @@ except Exception:
     pass
 
 threading.Timer(8.0, _open_orb).start()
-# HERMES ALWAYS-ON: boot ke baad peeche Hermes ka API server tayyar karo
-threading.Timer(15.0, lambda: _hermes_gateway_ensure(wait=60)).start()
+# 2026-12-23 HALKA: Hermes ab boot par nahi chalta (~250 MB RAM aur CPU bacha) - pehle kaam par
+# _hermes_gateway_ensure khud chala deta hai, aur 15 minute khali rehne par band.
+threading.Thread(target=_hermes_idle_stopper, daemon=True).start()
 threading.Thread(target=_laptop_watch, daemon=True).start()
 threading.Thread(target=_ui_supervisor, daemon=True).start()
 threading.Thread(target=_talker_watchdog, daemon=True).start()

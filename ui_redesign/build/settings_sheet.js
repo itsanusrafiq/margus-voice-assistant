@@ -144,7 +144,8 @@
     row('Secret guard', 'OTPs, PINs, passwords, card numbers, CNIC and IBAN are hidden before anything is written to memory, logs or the diary. Always on.', '<span class="mgNote ok">On</span>', 'otp pin password card') +
     row('Key lock', '<span id="sLockSt">Checking…</span>', '<button type="button" class="mgB warn" id="sUnplain" hidden>Remove plain copy</button>', 'dpapi key') +
     row('Memory backups', '<span id="sBkSt">Checking…</span>', '<button type="button" class="mgB" id="sBk">Back up now</button>', 'backup restore');
-  H.look = row('Notch fades when idle', 'In notch mode, after 6 quiet seconds, the notch dissolves into Anadia-colored stars. Moving the mouse brings it back.', sw('sFade'), 'stars dust animation');
+  H.look = row('Light mode', 'For slower PCs: turns off the 3D character, blur and sparkle so Margus uses less memory and power. Auto turns it on by itself on PCs with 8 GB of memory or less, or 4 cores or fewer.', sg('sLite', [['auto', 'Auto'], ['on', 'On'], ['off', 'Off']]), 'lite light slow fast performance memory ram cpu battery weak') + '<div class="mgNote" id="sLiteN"></div>' +
+    row('Notch fades when idle', 'In notch mode, after 6 quiet seconds, the notch dissolves into Anadia-colored stars. Moving the mouse brings it back.', sw('sFade'), 'stars dust animation');
   H.upd = row('Margus version', '<span id="uSt">Checking…</span>', '<button type="button" class="mgB" id="uCheck">Check now</button>', 'version update') +
     '<div id="uNew" class="mgNote" style="margin:-4px 0 8px"></div>' +
     row('Install the update', 'Margus closes for a few seconds, swaps only the changed files, checks every one of them, and opens again. If anything goes wrong it puts the old files back.', '<button type="button" class="mgB pri" id="uGo" disabled>Restart and update</button>', 'install restart') +
@@ -174,8 +175,19 @@
     var ch = {}; ch[key] = val; S({ type: 'prefs_set', changes: ch }); P[key] = val; window.MG_PREFS = P; paint();
     saved(label, function () { var c2 = {}; c2[key] = old; S({ type: 'prefs_set', changes: c2 }); P[key] = old; paint(); saved('Change undone'); });
   }
+  function applyLite(on) {
+    document.documentElement.classList.toggle('lite', !!on); window.MG_LITE = !!on;
+    try { dispatchEvent(new CustomEvent('mglite', { detail: !!on })); } catch (e) {}
+  }
+  document.addEventListener('click', function (e) {
+    var b = e.target.closest && e.target.closest('#sLite button'); if (!b) return;
+    var v = b.dataset.v, eff = v === 'on' ? true : v === 'off' ? false : !!P.weak_pc;
+    var old = P.lite_mode || 'auto'; S({ type: 'prefs_set', changes: { lite_mode: v } }); P.lite_mode = v; P.lite_effective = eff; applyLite(eff); paint();
+    saved('Light mode: ' + v, function () { S({ type: 'prefs_set', changes: { lite_mode: old } }); P.lite_mode = old; P.lite_effective = old === 'on' ? true : old === 'off' ? false : !!P.weak_pc; applyLite(P.lite_effective); paint(); saved('Change undone'); });
+  });
   function paint() {
     setSg('sChar', CH); setSg('sStyle', P.style); setSg('sListen', P.listen); setSw('sQuiet', P.quiet_gate); setSw('sHot', P.mic_hotkey);
+    setSg('sLite', P.lite_mode || 'auto'); if ($('sLiteN')) $('sLiteN').textContent = P.lite_effective ? 'Light mode is on for this PC.' : 'Light mode is off for this PC.';
     setSw('sFirst', P.speak_first); setSw('sNat', P.natural_talk !== false); setSw('sFade', P.notch_fade !== false); setSg('sModel', P.live_model === '2.5' ? '2.5' : 'auto');
     if (P.quiet_from && document.activeElement !== $('sQf')) $('sQf').value = P.quiet_from;
     if (P.quiet_to && document.activeElement !== $('sQt')) $('sQt').value = P.quiet_to;
@@ -300,7 +312,7 @@
   // ---------- backend ke jawab ----------
   window.mgOnMsg = function (m) {
     switch (m.type) {
-      case 'prefs': P = m; delete P.type; window.MG_PREFS = P; paint(); break;
+      case 'prefs': P = m; delete P.type; window.MG_PREFS = P; if (typeof P.lite_effective === 'boolean' && P.lite_effective !== !!window.MG_LITE) applyLite(P.lite_effective); paint(); break;
       case 'startup': if (!m.error) { SU = { voice: m.voice, with_windows: !!m.with_windows }; paint(); } else saved('Could not change: ' + m.error); break;
       case 'live_state': LIVE_ON = !!m.active; paint(); break;
       case 'character': CH = m.name === 'Margus' ? 'Margus' : 'Anadia'; paint(); break;

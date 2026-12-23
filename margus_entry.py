@@ -8,6 +8,11 @@ Aik hi Margus.exe har kaam karta hai:
   Margus.exe --pointer X Y -> Show Me ring
 Dev mode me ye file istemal nahi hoti (purane .py chalte hain).
 """
+# 2026-12-23 HALKA: numpy ka OpenBLAS har process me ~225 MB reserve karta tha (har core ka ek thread).
+# Margus ke chhote audio hisaab ko ek thread kaafi hai. numpy import se PEHLE lagana zaroori hai.
+import os as _os_blas
+for _v in ("OPENBLAS_NUM_THREADS", "OMP_NUM_THREADS", "MKL_NUM_THREADS", "NUMEXPR_NUM_THREADS"):
+    _os_blas.environ.setdefault(_v, "1")
 import multiprocessing
 import sys
 

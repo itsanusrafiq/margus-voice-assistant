@@ -25,6 +25,7 @@ DEFAULTS = {
     "char_age": "young",      # young | adult | wise
     "char_look": "rose",      # rose (asal) | lavender | mint | amber | sky
     "update_auto": True,      # naya version mile to khud check karo (lagana sirf User ki haan par)
+    "lite_mode": "auto",      # 2026-12-23 halka: auto (kamzor PC par khud on) | on | off
     "natural_talk": True,     # 2026-12-11 insaan jaisi baat (Sesame ki Maya se seekh): waqfe, hansi, mood pehchanna
 }
 AGES = {
@@ -82,6 +83,8 @@ def _clean(c):
             out[k] = _re.sub(r"[^\w .'-]", "", str(v or ""), flags=_re.U).strip()[:20]
         elif k == "live_model":
             out[k] = v if v in ("auto", "2.5") else d
+        elif k == "lite_mode":
+            out[k] = v if v in ("auto", "on", "off") else d
         elif k == "style":
             out[k] = v if v in STYLES else d
         elif k in ("quiet_from", "quiet_to"):
@@ -89,6 +92,36 @@ def _clean(c):
         else:
             out[k] = str(v or "")[:120]
     return out
+
+
+def weak_pc():
+    """Kamzor PC: 8 GB tak RAM, ya 4 tak logical cores."""
+    try:
+        import ctypes
+        import os
+
+        class _MS(ctypes.Structure):
+            _fields_ = [("dwLength", ctypes.c_ulong), ("dwMemoryLoad", ctypes.c_ulong),
+                        ("ullTotalPhys", ctypes.c_ulonglong), ("ullAvailPhys", ctypes.c_ulonglong),
+                        ("ullTotalPageFile", ctypes.c_ulonglong), ("ullAvailPageFile", ctypes.c_ulonglong),
+                        ("ullTotalVirtual", ctypes.c_ulonglong), ("ullAvailVirtual", ctypes.c_ulonglong),
+                        ("ullAvailExtendedVirtual", ctypes.c_ulonglong)]
+        m = _MS()
+        m.dwLength = ctypes.sizeof(_MS)
+        ctypes.windll.kernel32.GlobalMemoryStatusEx(ctypes.byref(m))
+        gb = m.ullTotalPhys / (1024 ** 3)
+        return gb <= 8.5 or (os.cpu_count() or 8) <= 4
+    except Exception:
+        return False
+
+
+def lite_effective(base):
+    mode = get(base).get("lite_mode", "auto")
+    if mode == "on":
+        return True
+    if mode == "off":
+        return False
+    return weak_pc()
 
 
 def get(base):

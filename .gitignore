@@ -44,3 +44,4 @@ __pycache__/
 *.pyc
 node_modules/
 *.log
+margus-manifest.json
