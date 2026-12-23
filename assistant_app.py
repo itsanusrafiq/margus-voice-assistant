@@ -13,6 +13,24 @@ Screen par: tumhari baat, jawab, aur har halat (sun raha hai /
 pehchan raha hai / Muse soch raha hai) - sab nazar ata hai.
 """
 import os
+import time as _boot_time
+_BOOT_T0 = _boot_time.time()
+
+
+def _boot_mark(stage):
+    """2026-12-23 startup ka record: console.log me 'BOOT +x.xs stage' (logs se startup naapne ke liye)."""
+    try:
+        t0 = _BOOT_T0
+        try:                                    # asal process shuru (exe load samet) se gino
+            import psutil as _ps
+            t0 = min(t0, _ps.Process().create_time())
+        except Exception:
+            pass
+        print(f"BOOT +{_boot_time.time() - t0:.1f}s {stage}", flush=True)
+    except Exception:
+        pass
+
+
 os.environ["HF_HUB_DISABLE_SYMLINKS_WARNING"] = "1"
 
 import ctypes
@@ -921,6 +939,9 @@ def _key_test_push():
         pass
 
 
+_PAGE_CONNECTED = threading.Event()
+
+
 async def _ui_ws_handler(ws):
 
     # --- C2 gate: origin + hello token ---
@@ -945,6 +966,9 @@ async def _ui_ws_handler(ws):
             pass
         return
     UI_CLIENTS.add(ws)
+    if not _PAGE_CONNECTED.is_set():
+        _PAGE_CONNECTED.set()
+        _boot_mark("page connected")
     _PAGE_LEFT_AT[0] = 0.0
     try:                                   # naya page: awaaz chalu hai ya Start ka intezar
         await ws.send(json.dumps({"type": "live_state", "active": bool(LIVE["active"])}))
@@ -11351,7 +11375,8 @@ def _live_chat_tailer():
             t = _mr.to_roman(raw) if _mr else _romanize(raw)
         except Exception:
             pass
-        t = re.sub(r"<[^>]{0,20}>", " ", t)           # <noise> waghera
+        t = re.sub(r"<[^>]{0,25}>", " ", t)           # <noise>, <no speech> waghera
+        t = re.sub(r"\{[A-Za-z _-]{1,20}\}", " ", t)  # 2026-12-23: {pause} jaise nishaan chat me nahi
         return re.sub(r"\s+", " ", t).strip()
 
     def meaningful(t):
@@ -11643,9 +11668,11 @@ def _start_wake_listener():
 
 def _live_boot():
     """Assistant khulte hi Live khud shuru (default mode)."""
-    # Marhala 2 (2026-11-07): pehle sirf khidki khule aur settle
-    # ho, Live 15 second baad uthe - boot ka bojh ek sath nahi.
-    time.sleep(15)
+    # Marhala 2 (2026-11-07): pehle sirf khidki khule aur settle ho, phir Live - boot ka bojh ek sath nahi.
+    # 2026-12-23 TEZ SHURUAT: fixed 15 s ki jagah - page jur jaye to 2 s baad (zyada se zyada 15 s).
+    _PAGE_CONNECTED.wait(13)
+    time.sleep(2)
+    _boot_mark("voice starting")
     # Har NAYI shuruaat UNMUTED (User ki shikayat 2026-10-27 13:13:
     # purani mute file pari reh gayi thi - session chal raha tha
     # lekin mic/bulawa dono band, na jawab na kaam. Mute sirf usi
@@ -13152,7 +13179,23 @@ try:
 except Exception:
     pass
 
-threading.Timer(8.0, _open_orb).start()
+def _open_when_ready():
+    """2026-12-23 TEZ SHURUAT: pehle window 8 s ke fixed taimer par khulti thi. Ab jaise hi page dene wala
+    server (8772) tayyar ho - zyada se zyada 6 s intezar."""
+    import socket as _so
+    _boot_mark("code loaded")
+    end = time.time() + 6
+    while time.time() < end:
+        try:
+            with _so.create_connection(("127.0.0.1", 8772), timeout=0.3):
+                break
+        except OSError:
+            time.sleep(0.15)
+    _open_orb()
+    _boot_mark("window opening")
+
+
+threading.Thread(target=_open_when_ready, daemon=True, name="open-window").start()
 # 2026-12-23 HALKA: Hermes ab boot par nahi chalta (~250 MB RAM aur CPU bacha) - pehle kaam par
 # _hermes_gateway_ensure khud chala deta hai, aur 15 minute khali rehne par band.
 threading.Thread(target=_hermes_idle_stopper, daemon=True).start()

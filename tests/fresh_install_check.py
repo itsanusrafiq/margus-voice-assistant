@@ -93,7 +93,9 @@ def main():
         def page():
             with urllib.request.urlopen("http://127.0.0.1:8772/", timeout=5) as r:
                 return r.read().decode("utf-8", "replace") if r.status == 200 else None
-        html = wait_for(page, a.start_timeout, 2.0)
+        t_start = time.time()
+        html = wait_for(page, a.start_timeout, 0.5)
+        print(f"interface served {time.time() - t_start:.1f}s after start", flush=True)
         if not check(bool(html), "interface is served on 127.0.0.1:8772"):
             return 1
         check("Margus" in html, "interface looks like Margus")
@@ -146,6 +148,22 @@ def main():
         check(cf.exists() and "923001234567" in cf.read_text(encoding="utf-8"), "contacts.json was written")
         r = tool("save_contact", {"name": "No Code", "phone": "03001234567"})
         check("country code" in r.lower(), "number without country code is refused", r[:100])
+
+        # 8. startup timing (BOOT marks written by the app to shared/console.log)
+        log = d / "shared" / "console.log"
+        boots = {}
+        try:
+            for ln in log.read_text(encoding="utf-8", errors="replace").splitlines():
+                m = re.match(r"BOOT \+([\d.]+)s (.+)", ln.strip())
+                if m:
+                    boots[m.group(2).strip()] = float(m.group(1))
+        except Exception:
+            pass
+        print("startup:", ", ".join(f"{k} {v:.1f}s" for k, v in boots.items()) or "no BOOT marks", flush=True)
+        check("window opening" in boots and boots["window opening"] <= 10, "window starts opening within 10 s",
+              f"{boots.get('window opening', 'none')}")
+        check("page connected" in boots and boots["page connected"] <= 25, "page connects within 25 s",
+              f"{boots.get('page connected', 'none')}")
 
         time.sleep(10)
         check(proc.poll() is None, "Margus.exe is still running at the end")

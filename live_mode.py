@@ -320,7 +320,9 @@ SYSTEM = (
     "letters. NAMES SOUND LIKE THIS - your names are "
     "spoken, not read: Anadia is pronounced "
     "uh-NAH-dee-ah. Margus is "
-    "'Mar-gus'. Whenever you say a name - above "
+    "'Mar-gus'. Never say or write stage directions or markup such as "
+    "<no speech>, {pause} or [tags]; if you should stay silent, produce no words at all. "
+    "Whenever you say a name - above "
     "all your OWN name - say it with exactly that "
     "sound. If he speaks English, reply in English. "
     "You have tools for device facts and actions. When User asks about "
@@ -1762,6 +1764,28 @@ def _presence():
         return {}
 
 
+_STAGE_RE = re.compile(r"<[^<>]{0,25}>|\{[A-Za-z _-]{1,20}\}")
+_YES_WORDS = {"haan", "han", "haa", "ji", "jee", "ok", "okay", "yes", "sure", "zaroor", "bilkul",
+              "ہاں", "جی", "हाँ", "हां", "जी"}
+_YES_PHRASES = ("kar do", "kardo", "kar dein", "kar den", "theek hai", "thik hai", "کر دو", "ठीक है", "कर दो")
+_NO_WORDS = {"nahi", "nahin", "nai", "na", "mat", "ruko", "cancel", "no", "نہیں", "مت", "نا", "नहीं", "मत"}
+
+
+def _said_yes(text):
+    """User ki is baat me saaf 'haan / kar do / bhej do' hai (aur 'nahi' nahi)? Poore lafz dekhe jate hain."""
+    raw = str(text or "").lower()
+    try:
+        import margus_roman
+        raw = raw + " " + margus_roman.to_roman(raw).lower()
+    except Exception:
+        pass
+    words = set(re.findall(r"[\w\u0600-\u06FF\u0900-\u097F]+", raw))
+    t = " " + " ".join(re.findall(r"[\w\u0600-\u06FF\u0900-\u097F]+", raw)) + " "
+    if words & _NO_WORDS or any(w in t for w in _SEND_NOT):
+        return False
+    return bool(words & _YES_WORDS) or any(" " + ph + " " in t for ph in _YES_PHRASES) or _said_send(raw)
+
+
 def _said_send(text):
     t = " " + str(text or "").lower() + " "
     try:
@@ -1791,6 +1815,7 @@ def _clean_tx(text):
     if not text:
         return ""
     t = _TAG_RE.sub(" ", _CTRL_RE.sub(" ", str(text)))
+    t = _STAGE_RE.sub(" ", t)        # 2026-12-23: "<no speech>", "{pause}" jaise nishaan kabhi bahar nahi
     # 2026-12-08 (User): Hindi/Bengali script chat me nahi - Roman Urdu me badlo
     try:
         import margus_roman
@@ -3013,6 +3038,10 @@ class Session:
                 return True
             if _now - self._typed_at < 30 or _now < getattr(self, "_talk_until", 0):
                 return True
+            # 2026-12-23 BUG: jawab bachane wala hissa (rescue) ye khirkiyan maanta tha, tool rokne wala nahi -
+            # ek hi baat me jawab suna diya jata aur kaam (send) rok diya jata.
+            if _now < self.awake_until or _now - _LAST_INJECT_AT[0] < 30:
+                return True
             _why = ""
             if not _pf.get("quiet_gate", True):
                 return True
@@ -3563,6 +3592,17 @@ class Session:
                         args = dict(args)
                         args["send"] = True
                         log(f"GRANT: '{_g.get('label')}' ki pakki ijazat - User ke apne alfaz, send=true")
+                # 2026-12-23 BUG: Margus ka likha message (send_to_app) kabhi ja hi nahi sakta tha - "Send kar dun?"
+                # par "kar do" bhi rok diya jata. Ab: wahi matn pehle app ke box me likh kar DIKHAYA ja chuka ho
+                # (_send_draft) aur User ki isi baat me saaf haan ho, to bhejo.
+                _d = getattr(self, "_send_draft", None)
+                if (not _matches and not self.test_mode and name == "send_to_app" and _d
+                        and time.time() - _d[0] < 180
+                        and _d[1] == " ".join(_words(str(args.get("text") or "")))
+                        and _said_yes(self._user_turn_text)):
+                    _matches = True
+                    log("SEND MANZOOR: tayyar dikhaya hua matn, User ne haan kaha (%s)"
+                        % (self._user_turn_text or "").strip()[:40])
                 if name in _SEND_TOOLS and not _matches:
                     _recent = ""                    # shart poori nahi - ijazat nahi, poochho
                     if args.get("send") or args.get("confirm"):
@@ -3630,6 +3670,9 @@ class Session:
                 result = await self.wait_tool_result(
                     file_id, name)
                 log("TOOLRESULT " + name + ": " + result[:200])
+                if (name == "send_to_app" and not args.get("send")
+                        and str(result).startswith(("[[OK]]", "[[VERIFIED]]"))):
+                    self._send_draft = (time.time(), " ".join(_words(str(args.get("text") or ""))))
                 # 2026-12-09 (bantwara): likhne/badalne wala script roka gaya = Hermes ka kaam.
                 # Model aksar hidayat ke baad ruk jata tha - ab code khud User ki asal baat
                 # Hermes ko deta hai (ek dafa per 2 minute).
@@ -3893,6 +3936,10 @@ class Session:
                     await self._watchdog_check()
                 except Exception as e:
                     log("WATCHDOG me masla: " + str(e))
+                _real_out = bool(re.sub(r"[\W_]+", "", _STAGE_RE.sub("", self._turn_out or "")))
+                if _was_blocked and self._blocked_buf and not _real_out:
+                    log("WAKE GATE: roka hua jawab sirf nishaan tha - suna NAHI raha")
+                    self._blocked_buf = bytearray()
                 if _was_blocked and self._blocked_buf:
                     _lf = (self._user_turn_text or "").lower()
                     if (self._named(_lf)
@@ -3912,6 +3959,11 @@ class Session:
                         and not self._turn_tools
                         and not re.sub(r"[.\s…·,!?-]", "", self._turn_out or "")):
                     log("CHUP RAHA: baat kisi aur se lag rahi thi")
+                # 2026-12-23: Anadia ne jawab diya (ya sawal poochha) to agli baat naam ke baghair bhi us ki
+                # hai - "Send kar dun?" ke baad "kar do" ab rukta nahi.
+                if self._turn_play and _real_out:
+                    _q = (self._turn_out or "").rstrip().endswith("?")
+                    self._talk_until = max(getattr(self, "_talk_until", 0), time.time() + (40 if _q else 25))
                 self._turn_tools = []
                 self._turn_out = ""
                 self._user_turn_text = ""
@@ -4629,9 +4681,10 @@ async def run_live(key):
                         (session.awake_until,
                          session._close_after,
                          session._hint_done) = saved_wake
-                    # H4: setup se pehle mic queue khaali — purani
-                    # kamre ki awaaz naye session me na jaye.
-                    while not mic_q.empty():
+                    # H4: setup se pehle mic queue khaali — purani kamre ki awaaz naye session me na jaye.
+                    # 2026-12-23: magar aakhri ~1.5 s (15 x 100 ms) rakho - Google har 2 min khamoshi par session
+                    # band karta hai; agar User ne usi reconnect (2-3 s) me bolna shuru kiya to pehle lafz na katein.
+                    while mic_q.qsize() > 15:
                         try:
                             mic_q.get_nowait()
                         except Exception:

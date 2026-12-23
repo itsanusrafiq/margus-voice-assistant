@@ -8,8 +8,14 @@ import json
 import time
 from pathlib import Path
 
-VERSION = "3.3.1"
+VERSION = "3.3.2"
 CHANGELOG = {
+    "3.3.2": [
+        "I start faster: my window opens as soon as I am ready (no fixed 8 second wait), and my voice starts right after.",
+        "Fixed: when I asked \"Send kar dun?\" and you said \"kar do\", I sometimes refused. Your yes now works for a message I already typed in the app.",
+        "Fixed: during a screen share I sometimes ignored your answer to my own question. I now listen for 25-40 seconds after I speak.",
+        "Fixed: I no longer say or show hidden tags like <no speech> or {pause}.",
+    ],
     "3.3.1": [
         "Lighter and faster: I now use much less memory and CPU, and nothing heavy runs when my window is hidden.",
         "New Light mode for slower PCs (Settings > Look). It turns on by itself on PCs with 8 GB of memory or less.",
